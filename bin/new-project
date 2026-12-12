@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Create a project from TemperaForge templates.
+# Usage: new-project <go|flutter|react|rust|android> <dir> [--module M] [--ui compose|views] [--deploy]
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+T="${TEMPERAFORGE_TEMPLATES:-$ROOT/templates}"
+die(){ echo "new-project: $*" >&2; exit 1; }
+stack="${1:-}"; dir="${2:-}"; shift 2 2>/dev/null || die "usage: new-project <stack> <dir> [--module M] [--ui compose|views] [--deploy]"
+module=""; ui=""; deploy=0
+while [ $# -gt 0 ]; do case "$1" in --module) module="${2:?missing module}"; shift 2;; --ui) ui="${2:?missing UI}"; shift 2;; --deploy) deploy=1; shift;; *) die "unknown option $1";; esac; done
+[ -d "$T/$stack" ] && [ "$stack" != common ] || die "unknown stack: $stack"
+name="$(basename "$dir")"; [[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || die "project name must be lowercase letters, digits and dashes"
+[ ! -e "$dir" ] || [ -z "$(ls -A "$dir")" ] || die "$dir is not empty"
+snake="${name//-/_}"
+if [ "$stack" = android ]; then [[ "$ui" = compose || "$ui" = views ]] || die "android requires --ui compose|views"; elif [ -n "$ui" ]; then die "--ui is only for android"; fi
+copy(){ (cd "$1" && find . -type f -print0) | while IFS= read -r -d '' f; do mkdir -p "$2/$(dirname "$f")"; cp "$1/$f" "$2/$f"; done; }
+replace(){ grep -rlF "$1" "$dir" --exclude-dir=.git 2>/dev/null | xargs -r sed -i "s#$1#$2#g" || true; }
+mkdir -p "$dir"
+case "$stack" in
+ go|rust) copy "$T/$stack" "$dir";;
+ flutter) command -v flutter >/dev/null || die "Flutter SDK required"; flutter create --project-name "$snake" "$dir" >/dev/null; copy "$T/flutter" "$dir";;
+ react) command -v npm >/dev/null || die "Node.js/npm required"; (cd "$(dirname "$dir")" && npm create vite@latest "$name" -- --template react-ts --no-interactive </dev/null); copy "$T/react" "$dir";;
+ android) copy "$T/android/base" "$dir"; copy "$T/android/$ui" "$dir";;
+esac
+copy "$T/common" "$dir"
+if [ "$deploy" = 1 ]; then mkdir -p "$dir/k8s" "$dir/terraform"; copy "$T/gitops" "$dir/k8s"; copy "$T/terraform" "$dir/terraform"; fi
+if [ "$stack" = go ]; then replace "example.com/example-app" "${module:-$name}"; fi
+if [ "$stack" = rust ]; then
+ for crate in example-core example-app; do [ -d "$dir/crates/$crate" ] && mv "$dir/crates/$crate" "$dir/crates/${crate/example/$name}"; done
+ replace example-core "$name-core"; replace example_core "${snake}_core"; replace example-app "$name-app"
+fi
+replace "com.example.app" "com.$snake.app"; replace "<project>" "$name"
+git -C "$dir" init -q -b main 2>/dev/null || git -C "$dir" init -q
+echo "Created $dir from $stack template. Review AGENTS.md and configure project-specific values before building."
