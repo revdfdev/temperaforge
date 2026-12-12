@@ -19,4 +19,24 @@ src="$T/$stack/$managed"; dst="$repo/$managed"
 [ -f "$src" ] || die "template file missing: $src"
 if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then diff -u "$dst" "$src" || true; say "update $managed (review diff above)"; elif [ ! -f "$dst" ]; then say "add $managed"; else say "$managed already matches"; fi
 if [ "$apply" = 1 ]; then mkdir -p "$(dirname "$dst")"; cp "$src" "$dst"; chmod +x "$dst"; fi
+
+if [ "$stack" != react ]; then
+ hook_src="$T/$stack/.githooks/pre-commit"
+ hook_dst="$repo/.githooks/pre-commit"
+ if [ -f "$hook_src" ]; then
+   if [ ! -f "$hook_dst" ]; then
+     say "add .githooks/pre-commit"
+     if [ "$apply" = 1 ]; then mkdir -p "$repo/.githooks"; cp "$hook_src" "$hook_dst"; chmod +x "$hook_dst"; fi
+   elif ! grep -qF "./$managed" "$hook_dst"; then
+     say "append ./$managed to existing .githooks/pre-commit"
+     if [ "$apply" = 1 ]; then printf './%s\\n' "$managed" >> "$hook_dst"; fi
+   else say "pre-commit hook already invokes $managed"; fi
+   if [ -d "$repo/.git" ] && [ "$(git -C "$repo" config core.hooksPath || true)" != ".githooks" ]; then
+     say "set repository core.hooksPath to .githooks"
+     if [ "$apply" = 1 ]; then git -C "$repo" config core.hooksPath .githooks; fi
+   fi
+ fi
+else
+ say "React: import ./eslint.boundaries.js from eslint.config.js"
+fi
 if [ "$apply" = 1 ]; then echo "Applied. Review with git diff."; else echo "Dry run only. Add --apply to write changes."; fi
