@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 target="${1:-}"; dry=0
 [ "${2:-}" = "--dry-run" ] && dry=1
 [ -n "$target" ] || { echo "usage: link-skills <agent-skills-directory> [--dry-run]" >&2; exit 2; }
-mkdir -p "$target"
+[ "$dry" = 1 ] || mkdir -p "$target"
 for skill in "$ROOT"/skills/*/; do
  name="$(basename "$skill")"; dst="$target/$name"; src="${skill%/}"
  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then echo "ok $name"; continue; fi
