@@ -23,7 +23,7 @@ A repo's `AGENTS.md` holds that project's facts, never a different pattern.
 - Server state lives in RTK Query; no copies of it in local or Redux state.
 - Mutations always call `.unwrap()`; errors go to the toast through the `core/` error helper.
 - Lists use backend pagination, sorting and filtering; keep the page on refresh.
-- Data grids and dashboard/report charts use `@revdfdev/paper-grid` (`PaperGrid`, `insights`, `Paper*Chart`, `PaperStatTile`), wrapped in the app's grid component where one exists.
+- Data grids and dashboard/report charts use the project's established grid and chart components; reuse the app's shared wrapper where one exists.
 - Reuse `shared/` components before writing new ones.
 - Type-check with `npx tsc --noEmit -p tsconfig.app.json`; `-p .` checks nothing in a
   composite config.

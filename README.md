@@ -28,7 +28,7 @@ TemperaForge makes those expectations explicit and reusable across repositories 
 | **Self Mode** | The agent analyses, investigates and reviews; the developer writes the code. |
 | **AI Mode** | The agent designs and implements approved work, then verifies and reports it. |
 | **Quality Mode** | An independent quality overlay for requirements traceability, behaviour preservation and evidence. |
-| **Engineering skills** | Requirements analysis, TDD, edge-case analysis, code quality, bug triage and code review. |
+| **31 reusable skills** | Engineering, security, UX, QA, research, planning, continuity, cleanup and communication workflows. |
 | **Quality reports** | A small validator checks report structure and whether the declared outcome matches its evidence states. |
 | **Agent evaluation** | A repeatable harness compares agent behaviour across baseline, Self, AI and AI + Quality conditions. |
 
@@ -67,7 +67,7 @@ cd temperaforge
 4. Start with Self Mode or AI Mode, then enable Quality Mode independently when useful.
 5. Keep project facts, commands, architecture and domain rules in each project's own `AGENTS.md`, not in the shared framework.
 
-See [the installation guide](docs/installation.md) for the current integration notes. Agent-specific behaviour varies; do not assume that every tool discovers the same files automatically.
+Browse the complete [skills catalogue](skills/README.md) or see [the installation guide](docs/installation.md) for integration notes. Agent-specific behaviour varies; do not assume that every tool discovers the same files automatically.
 
 ## Evaluation, not promises
 
