@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Fail when a register claims more than its evidence proves, or grows into a
+process document.
+Usage: register-check <register.md> [...]
+
+Rules (see skills/register-mode):
+- Traceability columns: ID | Requirement | AC | Tests | Review | E2E | Staging.
+  A stage cell counts only with "command → result" and a commit hash.
+- "Progress: tests x/N · review x/N · e2e x/N · staging x/N" must equal the
+  computed counts, N = Traceability rows.
+- Only the template's sections; at most MAX_LINES lines.
+"""
+import re, sys
+
+COMMIT = re.compile(r"\b[0-9a-f]{7,40}\b")
+STAGES = ("tests", "review", "e2e", "staging")
+SECTIONS = {"Goal", "Boundary", "Traceability", "Slices", "Next step",
+            "Decisions", "Risks", "Defects", "Proposed scope"}
+MAX_LINES = 120
+
+
+def check(path):
+    lines = open(path, encoding="utf-8").read().splitlines()
+    problems, claim, rows, in_table = [], None, [], False
+    if len(lines) > MAX_LINES:
+        problems.append(f"{path}: {len(lines)} lines; limit is {MAX_LINES} (move detail to code, tests or git)")
+    for n, line in enumerate(lines, 1):
+        if line.lstrip().startswith("Progress:"):
+            got = dict(re.findall(r"(tests|review|e2e|staging)\s+(\d+\s*/\s*\d+)", line))
+            claim = (n, {k: tuple(int(x) for x in v.split("/")) for k, v in got.items()})
+        if line.startswith("#") and not line.startswith("# "):
+            title = re.sub(r"^#+\s*", "", line).split("(")[0].strip()
+            if not line.startswith("## ") or title not in SECTIONS:
+                problems.append(f"{path}:{n}: section '{line.strip()}' is not in the template")
+            in_table = title == "Traceability"
+            continue
+        if in_table and line.lstrip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if cells[0] == "ID" or set(cells[0]) <= set("-: "):
+                continue
+            if len(cells) != 7:
+                problems.append(f"{path}:{n}: Traceability row needs 7 columns (ID, Requirement, AC, Tests, Review, E2E, Staging)")
+                continue
+            rows.append((n, cells[0], cells[3:]))
+
+    proven = dict.fromkeys(STAGES, 0)
+    for n, rid, cells in rows:
+        for stage, ev in zip(STAGES, cells):
+            if ev in ("", "—", "-"):
+                continue
+            missing = [w for w, ok in (("command → result", "→" in ev or "->" in ev),
+                                       ("commit", COMMIT.search(ev))) if not ok]
+            if missing:
+                problems.append(f"{path}:{n}: {rid} {stage} has evidence without {' and '.join(missing)}")
+            else:
+                proven[stage] += 1
+
+    if claim is None:
+        problems.append(f"{path}: no 'Progress: tests x/N · review x/N · e2e x/N · staging x/N' line")
+    else:
+        n, got = claim
+        for stage in STAGES:
+            if stage not in got:
+                problems.append(f"{path}:{n}: Progress has no '{stage} x/N'")
+                continue
+            have, total = got[stage]
+            if have != proven[stage]:
+                problems.append(f"{path}:{n}: claims {stage} {have}; evidence proves {proven[stage]}")
+            if total != len(rows):
+                problems.append(f"{path}:{n}: claims {stage} total {total}; Traceability has {len(rows)}")
+    return problems
+
+
+if len(sys.argv) < 2:
+    sys.exit("usage: register-check <register.md> [...]")
+problems = [p for f in sys.argv[1:] for p in check(f)]
+print("\n".join(problems) if problems else "register ok")
+sys.exit(1 if problems else 0)
