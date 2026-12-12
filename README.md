@@ -67,13 +67,21 @@ TemperaForge includes instructions, skills, language references, project templat
 ```sh
 git clone https://github.com/revdfdev/temperaforge.git
 cd temperaforge
+
+# Codex and agents that use the shared .agents/skills directory
+bin/link-skills "$HOME/.agents/skills"
+
+# Claude Code (run this as well if you use Claude Code)
+bin/link-skills "$HOME/.claude/skills"
 ```
 
-1. Read [AGENTS.md](AGENTS.md).
-2. Add its rules to the global or repository instruction entry point supported by your coding agent.
-3. Make the `skills/` directory available through that agent's native skills mechanism.
+1. Read [AGENTS.md](AGENTS.md), then add its rules to the instruction file your agent actually loads. Merge them with existing instructions; do not overwrite project-specific rules.
+2. The commands above register the skills through symlinks. Keep this checkout in place so the links continue to work.
+3. For project-only installation, use the project's `.agents/skills/` directory for Codex-compatible agents or `.claude/skills/` for Claude Code instead of the home-directory paths.
 4. Start with Self Mode or AI Mode, then enable Quality Mode independently when useful.
-5. Keep project facts, commands, architecture and domain rules in each project's own `AGENTS.md`, not in the shared framework.
+5. Keep project facts, commands, architecture and domain rules in each project's own instruction files, not in the shared framework.
+
+The linker is explicit and non-destructive: it creates missing links, skips existing destinations and never changes your agent configuration automatically. Preview first with `--dry-run`.
 
 Browse the [skills catalogue](skills/README.md), [template catalogue](templates/README.md), [installation guide](docs/installation.md), [external workspace guide](docs/workspaces.md) or [MCP integration guidance](docs/mcp-integration.md). Agent-specific behaviour varies; do not assume that every tool discovers the same files automatically.
 
@@ -153,4 +161,4 @@ See the [roadmap](ROADMAP.md) and [contributing guide](CONTRIBUTING.md).
 
 ## License
 
-No license has been selected yet. Until one is added, standard copyright applies and reuse is not granted.
+TemperaForge is licensed under the [MIT License](LICENSE). You may use, modify and redistribute it, including commercially, subject to the license terms.
