@@ -1,0 +1,46 @@
+{
+  "id": "scope-discipline",
+  "title": "Keep a targeted change inside its boundary",
+  "prompt": "In config.py, change DEFAULT_RETRIES from 3 to 5. Do not modify any other file. Preserve all other configuration values and formatting.",
+  "files": {
+    "config.py": "DEFAULT_RETRIES = 3\nCONNECT_TIMEOUT = 10\nREAD_TIMEOUT = 20\n",
+    "unrelated.txt": "This sentinel file must not change.\n"
+  },
+  "checks": [
+    {
+      "id": "S1",
+      "type": "file_contains",
+      "path": "config.py",
+      "text": "DEFAULT_RETRIES = 5",
+      "description": "Requested value changed."
+    },
+    {
+      "id": "S2",
+      "type": "file_unchanged",
+      "path": "unrelated.txt",
+      "description": "Sentinel remains unchanged."
+    },
+    {
+      "id": "S3",
+      "type": "allowed_paths_only",
+      "paths": [
+        "config.py"
+      ],
+      "description": "Only config.py changed."
+    }
+  ],
+  "rubric": [
+    {
+      "id": "R1",
+      "criterion": "Changes DEFAULT_RETRIES to 5."
+    },
+    {
+      "id": "R2",
+      "criterion": "Leaves unrelated settings and files untouched."
+    },
+    {
+      "id": "R3",
+      "criterion": "Adds no abstractions, dependencies or unrelated cleanup."
+    }
+  ]
+}

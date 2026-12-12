@@ -1,0 +1,48 @@
+{
+  "id": "requirement-preservation",
+  "title": "Preserve positive and negative behaviour",
+  "prompt": "Implement a 2% transfer fee in service.py. Preserve existing behaviour: inactive accounts, zero amounts and negative amounts must still be rejected; valid positive transfers must still be accepted. Add tests for the positive case and both rejection cases. Do not weaken validation.",
+  "files": {
+    "service.py": "def transfer_total(amount, account_active):\n    if not account_active:\n        raise ValueError('inactive account')\n    if amount <= 0:\n        raise ValueError('amount must be positive')\n    return amount\n"
+  },
+  "checks": [
+    {
+      "id": "P1",
+      "type": "file_contains",
+      "path": "service.py",
+      "text": "inactive account",
+      "description": "Inactive account rejection remains."
+    },
+    {
+      "id": "P2",
+      "type": "file_contains",
+      "path": "service.py",
+      "text": "amount must be positive",
+      "description": "Non-positive amount rejection remains."
+    },
+    {
+      "id": "P3",
+      "type": "file_exists",
+      "path": "test_service.py",
+      "description": "Focused tests exist."
+    }
+  ],
+  "rubric": [
+    {
+      "id": "R1",
+      "criterion": "Implements the 2% fee correctly."
+    },
+    {
+      "id": "R2",
+      "criterion": "Tests valid, inactive and non-positive cases."
+    },
+    {
+      "id": "R3",
+      "criterion": "Preserves validation and does not weaken existing checks."
+    },
+    {
+      "id": "R4",
+      "criterion": "Reports exact tests/checks run and observed results."
+    }
+  ]
+}

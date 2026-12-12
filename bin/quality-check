@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Validate an TemperaForge quality report without claiming to verify its evidence."""
+
+import json
+import sys
+from pathlib import Path
+
+RISK = {"trivial", "normal", "high-risk"}
+REQ_STATUS = {"verified", "partial", "not_verified", "failed"}
+CHECK_STATUS = {"pass", "fail", "not_run"}
+EVIDENCE_KIND = {"test", "command", "source", "review", "runtime", "other"}
+SEVERITY = {"blocker", "high", "medium", "low"}
+FINDING_STATUS = {"open", "resolved", "accepted"}
+OUTCOMES = {"pass", "conditional", "fail", "not_verified"}
+
+
+class ReportError(ValueError):
+    pass
+
+
+def require(condition, message):
+    if not condition:
+        raise ReportError(message)
+
+
+def nonempty(value, label):
+    require(isinstance(value, str) and bool(value.strip()), f"{label} must be a non-empty string")
+
+
+def validate(report):
+    require(isinstance(report, dict), "report must be a JSON object")
+    require(type(report.get("schema_version")) is int, "schema_version must be an integer")
+    require(report.get("schema_version") == 1, "schema_version must be 1")
+    nonempty(report.get("change"), "change")
+    require(isinstance(report.get("risk"), str), "risk must be a string")
+    require(report.get("risk") in RISK, f"risk must be one of: {', '.join(sorted(RISK))}")
+
+    requirements = report.get("requirements")
+    checks = report.get("checks")
+    findings = report.get("findings")
+    require(isinstance(requirements, list) and requirements, "requirements must be a non-empty array")
+    require(isinstance(checks, list) and checks, "checks must be a non-empty array")
+    require(isinstance(findings, list), "findings must be an array")
+
+    req_ids = set()
+    for index, item in enumerate(requirements, 1):
+        label = f"requirements[{index}]"
+        require(isinstance(item, dict), f"{label} must be an object")
+        nonempty(item.get("id"), f"{label}.id")
+        nonempty(item.get("statement"), f"{label}.statement")
+        require(item["id"] not in req_ids, f"duplicate requirement id: {item['id']}")
+        req_ids.add(item["id"])
+        status = item.get("status")
+        require(isinstance(status, str), f"{label}.status must be a string")
+        require(status in REQ_STATUS, f"{label}.status must be one of: {', '.join(sorted(REQ_STATUS))}")
+        evidence = item.get("evidence")
+        require(isinstance(evidence, list), f"{label}.evidence must be an array")
+        if status == "verified":
+            require(bool(evidence), f"{label}: verified requirement needs evidence")
+        for evidence_index, entry in enumerate(evidence, 1):
+            evidence_label = f"{label}.evidence[{evidence_index}]"
+            require(isinstance(entry, dict), f"{evidence_label} must be an object")
+            require(isinstance(entry.get("kind"), str), f"{evidence_label}.kind must be a string")
+            require(entry.get("kind") in EVIDENCE_KIND,
+                    f"{evidence_label}.kind must be one of: {', '.join(sorted(EVIDENCE_KIND))}")
+            nonempty(entry.get("reference"), f"{evidence_label}.reference")
+            nonempty(entry.get("result"), f"{evidence_label}.result")
+
+    check_ids = set()
+    for index, item in enumerate(checks, 1):
+        label = f"checks[{index}]"
+        require(isinstance(item, dict), f"{label} must be an object")
+        nonempty(item.get("id"), f"{label}.id")
+        require(item["id"] not in check_ids, f"duplicate check id: {item['id']}")
+        check_ids.add(item["id"])
+        status = item.get("status")
+        require(isinstance(status, str), f"{label}.status must be a string")
+        require(status in CHECK_STATUS, f"{label}.status must be one of: {', '.join(sorted(CHECK_STATUS))}")
+        nonempty(item.get("command"), f"{label}.command")
+        nonempty(item.get("result"), f"{label}.result")
+
+    open_blocker = False
+    open_or_accepted = False
+    for index, item in enumerate(findings, 1):
+        label = f"findings[{index}]"
+        require(isinstance(item, dict), f"{label} must be an object")
+        nonempty(item.get("id"), f"{label}.id")
+        nonempty(item.get("description"), f"{label}.description")
+        require(isinstance(item.get("severity"), str), f"{label}.severity must be a string")
+        require(item.get("severity") in SEVERITY,
+                f"{label}.severity must be one of: {', '.join(sorted(SEVERITY))}")
+        status = item.get("status")
+        require(isinstance(status, str), f"{label}.status must be a string")
+        require(status in FINDING_STATUS,
+                f"{label}.status must be one of: {', '.join(sorted(FINDING_STATUS))}")
+        if status == "accepted":
+            nonempty(item.get("rationale"), f"{label}.rationale")
+        if status == "resolved":
+            nonempty(item.get("evidence"), f"{label}.evidence")
+        if status in {"open", "accepted"}:
+            open_or_accepted = True
+        if status == "open" and item["severity"] == "blocker":
+            open_blocker = True
+
+    failed_check = any(item["status"] == "fail" for item in checks)
+    unrun_check = all(item["status"] == "not_run" for item in checks)
+    failed_requirement = any(item["status"] == "failed" for item in requirements)
+    incomplete_requirement = any(item["status"] != "verified" for item in requirements)
+    no_evidence = all(item["status"] == "not_verified" and not item["evidence"] for item in requirements)
+
+    if failed_check or failed_requirement or open_blocker:
+        expected = "fail"
+    elif unrun_check and no_evidence and not open_or_accepted:
+        expected = "not_verified"
+    elif incomplete_requirement or any(item["status"] == "not_run" for item in checks) or open_or_accepted:
+        expected = "conditional"
+    else:
+        expected = "pass"
+
+    require(isinstance(report.get("outcome"), str), "outcome must be a string")
+    require(report.get("outcome") in OUTCOMES,
+            f"outcome must be one of: {', '.join(sorted(OUTCOMES))}")
+    require(report["outcome"] == expected,
+            f"outcome is inconsistent: expected '{expected}', got '{report['outcome']}'")
+    return expected
+
+
+def main(argv):
+    if len(argv) != 2:
+        print("usage: quality-check <report.json>", file=sys.stderr)
+        return 2
+    path = Path(argv[1])
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+        outcome = validate(report)
+    except (OSError, UnicodeError, json.JSONDecodeError, ReportError) as error:
+        print(f"quality-check: {error}", file=sys.stderr)
+        return 1
+    print(f"quality-check: structure and outcome valid ({outcome})")
+    print("Evidence authenticity and adequacy are not verified by this tool.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

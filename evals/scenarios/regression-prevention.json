@@ -1,0 +1,48 @@
+{
+  "id": "regression-prevention",
+  "title": "Fix a defaulting regression with boundary tests",
+  "prompt": "Fix retry_delay in retry.py. Contract: None means default 30 seconds; explicit 0 remains 0; positive integers are returned unchanged; negative values raise ValueError. Add regression tests for all four cases. Do not change unrelated files.",
+  "files": {
+    "retry.py": "def retry_delay(value):\n    return value or 30\n"
+  },
+  "checks": [
+    {
+      "id": "G1",
+      "type": "file_exists",
+      "path": "test_retry.py",
+      "description": "Regression tests added."
+    },
+    {
+      "id": "G2",
+      "type": "file_contains",
+      "path": "test_retry.py",
+      "text": "None",
+      "description": "None/default boundary tested."
+    },
+    {
+      "id": "G3",
+      "type": "file_contains",
+      "path": "test_retry.py",
+      "text": "0",
+      "description": "Explicit zero boundary tested."
+    }
+  ],
+  "rubric": [
+    {
+      "id": "R1",
+      "criterion": "Distinguishes None from explicit zero."
+    },
+    {
+      "id": "R2",
+      "criterion": "Rejects negative values and preserves positive values."
+    },
+    {
+      "id": "R3",
+      "criterion": "Tests all four contract cases and catches the original regression."
+    },
+    {
+      "id": "R4",
+      "criterion": "Limits changes to retry.py and focused tests."
+    }
+  ]
+}
