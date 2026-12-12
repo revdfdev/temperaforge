@@ -126,7 +126,8 @@ PY
 elif [ "$MODE" != --uninstall ]; then
   echo "info: no mcp/servers.local.json; MCP registration skipped"
 fi
-\nif [ "$MODE" = --check ]; then [ "$CHANGES" -eq 0 ] && echo "TemperaForge integrations current." || { echo "Integration drift/conflicts found."; exit 1; }
+
+if [ "$MODE" = --check ]; then [ "$CHANGES" -eq 0 ] && echo "TemperaForge integrations current." || { echo "Integration drift/conflicts found."; exit 1; }
 elif [ "$MODE" = --dry-run ]; then echo "dry run complete; no changes made."
 elif [ "$MODE" = --uninstall ]; then echo "uninstall complete; user-authored files untouched."
 else echo "TemperaForge integrations installed."; fi
