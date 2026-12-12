@@ -1,0 +1,23 @@
+{
+  "SessionStart": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "${TEMPERAFORGE_HOME}/claude-hooks/session-check"
+        }
+      ]
+    }
+  ],
+  "PreToolUse": [
+    {
+      "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "${TEMPERAFORGE_HOME}/claude-hooks/require-skills"
+        }
+      ]
+    }
+  ]
+}
