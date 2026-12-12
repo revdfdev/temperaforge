@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Link TemperaForge skills into an explicitly selected skills directory.
+# Usage: link-skills <agent-skills-directory> [--dry-run]
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+target="${1:-}"; dry=0
+[ "${2:-}" = "--dry-run" ] && dry=1
+[ -n "$target" ] || { echo "usage: link-skills <agent-skills-directory> [--dry-run]" >&2; exit 2; }
+mkdir -p "$target"
+for skill in "$ROOT"/skills/*/; do
+ name="$(basename "$skill")"; dst="$target/$name"; src="${skill%/}"
+ if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then echo "ok $name"; continue; fi
+ if [ -e "$dst" ] || [ -L "$dst" ]; then echo "skip $name: destination already exists"; continue; fi
+ if [ "$dry" = 1 ]; then echo "would link $name"; else ln -s "$src" "$dst"; echo "linked $name"; fi
+done
