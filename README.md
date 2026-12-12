@@ -75,7 +75,7 @@ cd temperaforge
 4. Start with Self Mode or AI Mode, then enable Quality Mode independently when useful.
 5. Keep project facts, commands, architecture and domain rules in each project's own `AGENTS.md`, not in the shared framework.
 
-Browse the [skills catalogue](skills/README.md) or see the [installation guide](docs/installation.md) for integration notes. Agent-specific behaviour varies; do not assume that every tool discovers the same files automatically.
+Browse the [skills catalogue](skills/README.md), [template catalogue](templates/README.md), [installation guide](docs/installation.md), [external workspace guide](docs/workspaces.md) or [MCP integration guidance](docs/mcp-integration.md). Agent-specific behaviour varies; do not assume that every tool discovers the same files automatically.
 
 ## Evaluation, not promises
 
