@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# SessionStart: warn the agent when this machine's links, hooks or GEMINI.md lag behind temperaforge.
+# Prints nothing when everything is in place; what it prints is added to the session's context.
+repo="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+"$repo/link.sh" --check 2>&1 || true
+
+# Mentor is a separate upstream-contribution workflow and takes precedence over product development modes.
+mentor="$(git config --get agent.mentor 2>/dev/null || true)"
+mode="$(git config --get agent.mode 2>/dev/null || true)"
+quality="$(git config --get agent.quality 2>/dev/null || true)"
+if [ "$quality" = on ]; then
+  echo "Quality Mode is on in this repo: load quality-mode as an independent overlay; require evidence-based quality reports for non-trivial changes."
+elif [ -n "$quality" ]; then
+  echo "Unrecognised agent.quality '$quality'. The only valid value is 'on'; unset it with 'git config --unset agent.quality'."
+fi
+if [ "$mentor" = on ]; then
+  echo "Mentor mode is on in this repo: load the mentor skill. Do not edit files here; the user writes the code."
+  [ -n "$mode" ] && echo "agent.mode is also set to '$mode'; mentor takes precedence. Unset agent.mode to avoid ambiguity."
+elif [ "$mode" = self ]; then
+  echo "Self Mode is on in this repo: load the self-mode skill. AI analyses requirements and validates architecture; the user writes all project code and tests."
+elif [ "$mode" = ai ]; then
+  echo "AI Mode is on in this repo: load the ai-mode skill. AI analyses, validates the design, implements and verifies; the user retains approval authority."
+elif [ -n "$mode" ]; then
+  echo "Unrecognised agent.mode '$mode'. Valid values are 'self' and 'ai'; unset it with 'git config --unset agent.mode'. No development mode loaded."
+fi
+exit 0

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Pre-commit: staged Go files are gofmt-formatted and pass go vet; module layering holds.
+# Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+go_files=$(git diff --cached --name-only --diff-filter=ACM -- '*.go' | grep -v '^vendor/' || true)
+[ -n "$go_files" ] || exit 0
+bad=$(gofmt -l $go_files)
+if [ -n "$bad" ]; then
+  echo "gofmt: format these staged files, then re-add them:"; echo "$bad" | sed 's/^/  gofmt -w /'; exit 1
+fi
+mod=""; [ -d vendor ] && mod="-mod=vendor"
+go vet $mod $(for f in $go_files; do echo "./$(dirname "$f")"; done | sort -u)
+./scripts/check-layers.sh

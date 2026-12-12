@@ -1,0 +1,31 @@
+# Add these steps to the service's .woodpecker.yml after the image build step.
+# The build must tag the image with ${CI_COMMIT_SHA}. ArgoCD then syncs staging from git.
+# Central GitOps repo instead of k8s/ in this repo: clone that repo in `update_staging_tag`
+# and edit apps/<service>/overlays/staging/kustomization.yaml there.
+
+  update_staging_tag:
+    image: mikefarah/yq:4
+    when:
+      - event: push
+        branch: main
+    commands:
+      - yq -i '(.images[] | select(.name == "example-app")).newTag = strenv(CI_COMMIT_SHA)' k8s/overlays/staging/kustomization.yaml
+    depends_on:
+      - build
+
+  commit_staging_tag:
+    image: alpine/git:2.47.2
+    when:
+      - event: push
+        branch: main
+    environment:
+      GIT_PUSH_TOKEN:
+        from_secret: GIT_PUSH_TOKEN
+    commands:
+      - git config user.name "woodpecker"
+      - git config user.email "ci@invalid"
+      - git add k8s/overlays/staging/kustomization.yaml
+      - git commit -m "deploy(staging): ${CI_COMMIT_SHA} [CI SKIP]"
+      - git push "https://x-access-token:$${GIT_PUSH_TOKEN}@github.com/${CI_REPO}.git" HEAD:main
+    depends_on:
+      - update_staging_tag

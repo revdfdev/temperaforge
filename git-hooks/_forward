@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# core.hooksPath points every repo here, which makes git skip the repo's own .git/hooks.
+# Each standard hook name links to this script and runs that repo hook when it exists.
+# --git-path would follow core.hooksPath back here, so build the path from the git dir
+hook="$(git rev-parse --git-common-dir)/hooks/$(basename "$0")"
+[ -x "$hook" ] && exec "$hook" "$@"
+exit 0

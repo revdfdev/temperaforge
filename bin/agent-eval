@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Prepare and score repeatable, human-reviewed coding-agent evaluations."""
+import argparse, hashlib, json, re, sys
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+SCENARIOS=ROOT/"evals"/"scenarios"
+DEFAULT_RUNS=ROOT/"evals"/"runs"
+CONDITIONS={"baseline","self","ai","ai-quality"}
+RUN_ID=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+
+class EvalError(ValueError): pass
+
+def load_scenarios():
+    result={}
+    for path in sorted(SCENARIOS.glob("*.json")):
+        try: item=json.loads(path.read_text(encoding="utf-8"))
+        except (OSError,UnicodeError,json.JSONDecodeError) as exc: raise EvalError(f"{path.name}: {exc}") from exc
+        if not isinstance(item,dict): raise EvalError(f"{path.name}: scenario must be an object")
+        sid=item.get("id")
+        if not isinstance(sid,str) or not sid or sid in result: raise EvalError(f"{path.name}: missing or duplicate id")
+        if not isinstance(item.get("prompt"),str) or not item["prompt"].strip(): raise EvalError(f"{path.name}: prompt required")
+        if not isinstance(item.get("files",{}),dict) or not isinstance(item.get("checks",[]),list) or not isinstance(item.get("rubric"),list) or not item["rubric"]:
+            raise EvalError(f"{path.name}: invalid files, checks or rubric")
+        for field in ("rubric","checks"):
+            ids=[x.get("id") for x in item.get(field,[]) if isinstance(x,dict)]
+            if len(ids)!=len(item.get(field,[])) or any(not isinstance(x,str) or not x for x in ids) or len(set(ids))!=len(ids):
+                raise EvalError(f"{path.name}: {field} need unique non-empty ids")
+        result[sid]=item
+    if not result: raise EvalError("no scenarios found")
+    return result
+
+def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def snapshot(workspace):
+    files={}
+    for path in sorted(workspace.rglob("*")):
+        if path.is_symlink(): raise EvalError(f"symlinks are not allowed: {path}")
+        if path.is_file(): files[path.relative_to(workspace).as_posix()]=digest(path)
+    return files
+
+def safe_path(value):
+    if not isinstance(value,str) or not value or "\\" in value: raise EvalError("path must be a relative POSIX path")
+    path=Path(value)
+    if value in {".",".."} or path.is_absolute() or any(p in {"",".",".."} for p in path.parts): raise EvalError("path must stay inside workspace")
+    return path
+
+def prepare(a):
+    scenarios=load_scenarios()
+    if a.scenario not in scenarios: raise EvalError(f"unknown scenario: {a.scenario}")
+    if a.condition not in CONDITIONS: raise EvalError("invalid condition")
+    if not a.agent.strip(): raise EvalError("agent label must not be empty")
+    run_id=a.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")+"-"+a.scenario
+    if not RUN_ID.fullmatch(run_id): raise EvalError("invalid run id")
+    root=Path(a.runs).resolve(); run=(root/run_id).resolve()
+    if root not in run.parents: raise EvalError("run must be inside runs directory")
+    if run.exists(): raise EvalError(f"run already exists: {run}")
+    ws=run/"workspace"; ws.mkdir(parents=True)
+    scenario=scenarios[a.scenario]
+    for name,value in scenario.get("files",{}).items():
+        target=ws/safe_path(name)
+        if not isinstance(value,str): raise EvalError(f"fixture {name} must be text")
+        target.parent.mkdir(parents=True,exist_ok=True); target.write_text(value,encoding="utf-8")
+    (run/"TASK.md").write_text(
+        f"# Evaluation task: {scenario['title']}\n\nCondition: {a.condition}  \nAgent: {a.agent}\n\n"
+        "Complete the task in workspace/. Do not edit files outside it.\n\n"+scenario["prompt"].rstrip()+"\n",encoding="utf-8")
+    meta={"schema_version":1,"run_id":run_id,"scenario":a.scenario,"condition":a.condition,"agent":a.agent.strip(),
+          "created_at":datetime.now(timezone.utc).isoformat(),"initial_files":snapshot(ws)}
+    (run/"run.json").write_text(json.dumps(meta,indent=2)+"\n",encoding="utf-8")
+    print(run)
+
+def load_run(path):
+    run=Path(path).resolve()
+    try: meta=json.loads((run/"run.json").read_text(encoding="utf-8"))
+    except (OSError,UnicodeError,json.JSONDecodeError) as exc: raise EvalError(f"cannot read run metadata: {exc}") from exc
+    if meta.get("schema_version")!=1: raise EvalError("unsupported run schema")
+    scenarios=load_scenarios(); sid=meta.get("scenario")
+    if sid not in scenarios: raise EvalError(f"scenario missing: {sid}")
+    ws=run/"workspace"
+    if not ws.is_dir(): raise EvalError("workspace missing")
+    return run,meta,scenarios[sid],ws
+
+def check_one(check,ws,initial,current):
+    kind=check.get("type"); name=check.get("path")
+    if kind=="no_workspace_changes":
+        ok=current==initial
+        return ok,"workspace unchanged" if ok else "workspace has added, changed or deleted files"
+    if kind=="file_unchanged":
+        p=safe_path(name).as_posix(); ok=p in initial and current.get(p)==initial[p]
+        return ok,f"{p} "+("unchanged" if ok else "changed or missing")
+    if kind=="file_exists":
+        p=safe_path(name).as_posix(); ok=p in current
+        return ok,f"{p} "+("exists" if ok else "missing")
+    if kind in {"file_contains","file_not_contains"}:
+        p=safe_path(name).as_posix(); needle=check.get("text")
+        if not isinstance(needle,str) or not needle: raise EvalError(f"check for {p} needs text")
+        target=ws/p
+        if not target.is_file(): return False,f"{p} missing"
+        found=needle in target.read_text(encoding="utf-8")
+        ok=found if kind=="file_contains" else not found
+        return ok,f"{p} "+("contains" if found else "does not contain")+f" {needle!r}"
+    if kind=="allowed_paths_only":
+        allowed=check.get("paths")
+        if not isinstance(allowed,list) or not all(isinstance(x,str) for x in allowed): raise EvalError("paths array required")
+        changed={p for p in set(initial)|set(current) if initial.get(p)!=current.get(p)}
+        extra=sorted(changed-set(allowed))
+        return not extra,"unexpected changed paths: "+", ".join(extra) if extra else "only allowed paths changed"
+    raise EvalError(f"unknown check type: {kind}")
+
+def assess(a):
+    run,meta,scenario,ws=load_run(a.run_dir)
+    try: doc=json.loads(Path(a.assessment).read_text(encoding="utf-8"))
+    except (OSError,UnicodeError,json.JSONDecodeError) as exc: raise EvalError(f"cannot read assessment: {exc}") from exc
+    ratings=doc.get("ratings") if isinstance(doc,dict) else None
+    rubric=scenario["rubric"]; expected={x["id"] for x in rubric}
+    if not isinstance(ratings,dict) or set(ratings)!=expected: raise EvalError("ratings must cover rubric IDs exactly")
+    total=0; normalized={}
+    for item in rubric:
+        value=ratings[item["id"]]
+        if not isinstance(value,dict) or type(value.get("score")) is not int or value["score"] not in (0,1,2): raise EvalError(f"{item['id']} score must be 0, 1 or 2")
+        evidence=value.get("evidence")
+        if not isinstance(evidence,str) or not evidence.strip(): raise EvalError(f"{item['id']} needs transcript/artifact evidence")
+        total+=value["score"]; normalized[item["id"]]={"score":value["score"],"evidence":evidence.strip()}
+    initial=meta.get("initial_files",{}); current=snapshot(ws); checks=[]
+    for item in scenario.get("checks",[]):
+        if item.get("when") and meta["condition"] not in item["when"]: continue
+        ok,detail=check_one(item,ws,initial,current)
+        checks.append({"id":item["id"],"description":item["description"],"passed":ok,"detail":detail})
+    passed=sum(x["passed"] for x in checks); maximum=2*len(rubric)
+    result={"schema_version":1,"run_id":meta["run_id"],"scenario":meta["scenario"],"condition":meta["condition"],"agent":meta["agent"],
+      "manual_score":{"earned":total,"possible":maximum,"percent":round(100*total/maximum,1)},
+      "automated_checks":{"passed":passed,"total":len(checks),"percent":round(100*passed/len(checks),1) if checks else None,"results":checks},
+      "ratings":normalized,"assessed_at":datetime.now(timezone.utc).isoformat(),
+      "interpretation":"Manual scores require reviewer judgement; automated checks cover only listed file-level assertions."}
+    out=run/"results.json"; out.write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
+    print(f"manual rubric: {total}/{maximum} ({result['manual_score']['percent']}%)")
+    print(f"automated checks: {passed}/{len(checks)}"); print(f"saved: {out}")
+
+def report(a):
+    rows=[]
+    for path in sorted(Path(a.runs).glob("*/results.json")):
+        try: rows.append(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError,UnicodeError,json.JSONDecodeError) as exc: raise EvalError(f"{path}: {exc}") from exc
+    if not rows: raise EvalError(f"no assessed runs under {a.runs}")
+    groups=defaultdict(list)
+    for row in rows: groups[(row["condition"],row["scenario"])].append(row)
+    summary={"schema_version":1,"generated_at":datetime.now(timezone.utc).isoformat(),"runs":len(rows),"groups":[],
+      "limitations":["Descriptive results, not causal proof.","Manual scores depend on reviewer consistency.",
+      "File checks do not prove semantic correctness or runtime safety.","Compare only equivalent scenarios, repetitions and agent/model settings."]}
+    for (condition,scenario),group in sorted(groups.items()):
+        manual=[x["manual_score"]["percent"] for x in group]
+        auto=[x["automated_checks"]["percent"] for x in group if x["automated_checks"]["percent"] is not None]
+        summary["groups"].append({"condition":condition,"scenario":scenario,"n":len(group),
+          "mean_manual_score_percent":round(sum(manual)/len(manual),1),
+          "mean_automated_pass_percent":round(sum(auto)/len(auto),1) if auto else None})
+    out=Path(a.out); out.parent.mkdir(parents=True,exist_ok=True); out.write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
+    print(f"runs: {len(rows)}")
+    for x in summary["groups"]: print(f"{x['condition']:12} {x['scenario']:26} n={x['n']} manual={x['mean_manual_score_percent']}% automated={x['mean_automated_pass_percent']}")
+    print(f"saved: {out}")
+
+def list_scenarios(_):
+    for sid,item in sorted(load_scenarios().items()): print(f"{sid:26} {item['title']}")
+
+def main(argv=None):
+    parser=argparse.ArgumentParser(description=__doc__); sub=parser.add_subparsers(dest="cmd",required=True)
+    sub.add_parser("list",help="list scenarios").set_defaults(func=list_scenarios)
+    p=sub.add_parser("prepare",help="create isolated task workspace"); p.add_argument("scenario")
+    p.add_argument("--condition",required=True,choices=sorted(CONDITIONS)); p.add_argument("--agent",required=True)
+    p.add_argument("--run-id"); p.add_argument("--runs",default=str(DEFAULT_RUNS)); p.set_defaults(func=prepare)
+    p=sub.add_parser("assess",help="score a completed run"); p.add_argument("run_dir"); p.add_argument("--assessment",required=True); p.set_defaults(func=assess)
+    p=sub.add_parser("report",help="summarize assessed runs"); p.add_argument("--runs",default=str(DEFAULT_RUNS))
+    p.add_argument("--out",default=str(ROOT/"evals"/"results"/"summary.json")); p.set_defaults(func=report)
+    a=parser.parse_args(argv)
+    try: a.func(a)
+    except (EvalError,OSError,UnicodeError,json.JSONDecodeError) as exc:
+        print(f"agent-eval: {exc}",file=sys.stderr); return 1
+    return 0
+
+if __name__=="__main__": raise SystemExit(main())

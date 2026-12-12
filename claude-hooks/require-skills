@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""PreToolUse on Edit/Write: block edits to code files until code-quality is loaded this session.
+
+AGENTS.md asks for code-quality (and language, tdd, ux-guard where they apply) before code is
+written; nothing checked it. Which of the others apply depends on the change, so only
+code-quality is enforced. Docs, config and files outside a repo are not checked."""
+import json, os, re, subprocess, sys
+
+CODE = {".kt", ".kts", ".java", ".go", ".rs", ".dart", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs",
+        ".py", ".swift", ".c", ".h", ".cc", ".cpp", ".hpp", ".cs", ".rb", ".php", ".scala", ".sql",
+        ".vue", ".svelte", ".sh"}
+# a Skill call, the skill's launch text, or its SKILL.md read directly
+LOADED = re.compile(r'"skill"\s*:\s*"code-quality"|code-quality/SKILL\.md|skills/code-quality\b')
+
+event = json.load(sys.stdin)
+path = (event.get("tool_input") or {}).get("file_path") or (event.get("tool_input") or {}).get("notebook_path") or ""
+if os.path.splitext(path)[1].lower() not in CODE:
+    sys.exit(0)
+folder = os.path.dirname(path) or "."
+while not os.path.isdir(folder):
+    folder = os.path.dirname(folder)
+in_repo = subprocess.run(["git", "-C", folder, "rev-parse", "--is-inside-work-tree"],
+                         capture_output=True, text=True).stdout.strip() == "true"
+if not in_repo:
+    sys.exit(0)
+try:
+    with open(event.get("transcript_path", "")) as f:
+        if LOADED.search(f.read()):
+            sys.exit(0)
+except OSError:
+    sys.exit(0)  # no transcript to check: let the edit through rather than block blindly
+print("Load the code-quality skill before editing code (AGENTS.md, Skills). "
+      "Also load language, and tdd or ux-guard when the change is a behaviour or UI change.", file=sys.stderr)
+sys.exit(2)

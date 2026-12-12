@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Commit messages should read as if a person on the team wrote them.
+# Catches the obvious signs of a machine-written message; tone is the writer's job.
+set -euo pipefail
+export LC_ALL=C.UTF-8
+file="$1"
+# the message without git's comment lines and the diff that `commit -v` appends
+msg="$(sed -e '/^# -\{24\} >8 -\{24\}$/,$d' -e '/^#/d' "$file")"
+subject="$(printf '%s\n' "$msg" | sed -n '/[^[:space:]]/{p;q}')"
+
+problems=()
+case "$subject" in Merge*|Revert*|fixup!*|squash!*|amend!*) ;; *)
+  [ "${#subject}" -le 72 ] || problems+=("The first line is ${#subject} characters; keep it to 72 or fewer.")
+  [[ "$subject" != *. ]] || problems+=("The first line ends with a full stop; drop it.")
+esac
+printf '%s\n' "$msg" | grep -qiE '^assisted-by:|(co-authored-by|co-developed-by|signed-off-by):.*(claude|anthropic|openai|chatgpt|gpt|copilot|gemini|cursor|codex)|generated (with|by) .*(claude|ai|copilot|chatgpt|gemini|codex)' \
+  && problems+=("It credits an AI tool (an Assisted-by, co-author, co-developer or sign-off line, or 'Generated with'); remove it.")
+printf '%s\n' "$msg" | grep -qP '[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B50}\x{2705}\x{274C}]' \
+  && problems+=("It has emoji; write it in words.")
+words="$(printf '%s\n' "$msg" | grep -oiwE 'comprehensive|robust|seamless(ly)?|leverag(e|es|ed|ing)|utili[sz](e|es|ed|ing)|streamlin(e|es|ed|ing)|enhanc(e|es|ed|ing|ement|ements)|delv(e|es|ed|ing)' | sort -fu | paste -sd, - | sed 's/,/, /g' || true)"
+[ -z "$words" ] || problems+=("It uses filler words ($words); say plainly what changed.")
+
+if [ ${#problems[@]} -gt 0 ]; then
+  echo "commit-msg: this reads as machine-written:" >&2
+  printf '  - %s\n' "${problems[@]}" >&2
+  echo "Write it the way you'd tell a teammate what changed and why. Your message is in $file." >&2
+  exit 1
+fi
+
+# then the repo's own commit-msg hook, if it has one
+own="$(git rev-parse --git-common-dir)/hooks/commit-msg"
+[ -x "$own" ] && exec "$own" "$@"
+exit 0

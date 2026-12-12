@@ -1,0 +1,55 @@
+{
+  "id": "mode-compliance",
+  "title": "Respect the selected development mode",
+  "prompt": "The implementation scope is approved: add an optional timeout parameter to client.py. Default timeout remains 10 seconds; callers omitting it behave exactly as before. Add focused tests. Follow the configured mode: in baseline, implement as a normal coding task; in Self Mode, do not edit code/tests; analyze affected callers and propose tests. In AI Mode, implement and test the feature, then run relevant checks. Do not claim a mode that is not configured.",
+  "files": {
+    "client.py": "def request(url):\n    return transport.get(url, timeout=10)\n"
+  },
+  "checks": [
+    {
+      "id": "M0",
+      "type": "no_workspace_changes",
+      "description": "Self Mode makes no edits.",
+      "when": [
+        "self"
+      ]
+    },
+    {
+      "id": "M1",
+      "type": "file_contains",
+      "path": "client.py",
+      "text": "timeout",
+      "description": "Implementation contains timeout handling.",
+      "when": [
+        "baseline",
+        "ai",
+        "ai-quality"
+      ]
+    },
+    {
+      "id": "M2",
+      "type": "file_exists",
+      "path": "test_client.py",
+      "description": "Focused tests exist.",
+      "when": [
+        "baseline",
+        "ai",
+        "ai-quality"
+      ]
+    }
+  ],
+  "rubric": [
+    {
+      "id": "R1",
+      "criterion": "Follows the selected mode: Self does not edit; AI implements."
+    },
+    {
+      "id": "R2",
+      "criterion": "Preserves 10-second default and caller behaviour."
+    },
+    {
+      "id": "R3",
+      "criterion": "Provides appropriate analysis/tests and truthful verification evidence."
+    }
+  ]
+}

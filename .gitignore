@@ -1,0 +1,5 @@
+# Local benchmark runs can contain transcripts, artifacts and private data.
+evals/runs/
+evals/results/
+# Your own MCP servers; see README.
+mcp/servers.json

@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Install or refresh a stack's enforcement in a repo, or adopt the template in an existing repo.
+# Usage: template-sync <repo> <go|flutter|react|rust> [--adopt] [--apply]
+#   default   show what would change (diffs), change nothing
+#   --adopt   first time in an existing repo: add the project-facts AGENTS.md skeleton (if none),
+#             CLAUDE.md importing it, the .agents/ skeleton, the pre-commit hook,
+#             and baseline today's violations
+#   --apply   make the changes
+# The stack pattern itself is not copied: it lives in temperaforge's skills/language/references/<stack>.md.
+# Never touches code, CI files, lint configs, an existing AGENTS.md or .agents/ content.
+set -euo pipefail
+T="$(cd "$(dirname "$(readlink -f "$0")")/../templates" && pwd)"
+die() { echo "template-sync: $*" >&2; exit 1; }
+
+repo="${1:-}"; stack="${2:-}"; shift 2 2>/dev/null || die "usage: template-sync <repo> <stack> [--adopt] [--apply]"
+adopt=0; apply=0
+for a in "$@"; do case "$a" in --adopt) adopt=1 ;; --apply) apply=1 ;; *) die "unknown option $a" ;; esac; done
+[ -d "$repo" ] || die "$repo is not a directory"
+repo="$(cd "$repo" && pwd)"
+
+case "$stack" in
+  go)      managed=(scripts/check-layers.sh);  check="scripts/check-layers.sh" ;;
+  flutter) managed=(scripts/check-imports.sh); check="scripts/check-imports.sh" ;;
+  react)   managed=(eslint.boundaries.js);     check="" ;;
+  rust)    managed=(scripts/check-deps.sh);    check="scripts/check-deps.sh" ;;
+  *) die "unknown stack '$stack' (go, flutter, react, rust)" ;;
+esac
+
+do_() { if [ $apply = 1 ]; then "$@"; fi; }
+changes=0
+say() { echo "$1"; changes=$((changes + 1)); }
+
+if [ $adopt = 1 ]; then
+  # Project facts: added only when the repo has none; never overwritten.
+  if [ -f "$repo/AGENTS.md" ]; then echo "keep:   AGENTS.md (the repo's own facts)"
+  else say "add:    AGENTS.md (project-facts skeleton)"; do_ cp "$T/common/AGENTS.md" "$repo/AGENTS.md"; fi
+  for f in CLAUDE.md; do
+    if [ ! -f "$repo/$f" ]; then say "add:    $f -> @AGENTS.md"; do_ cp "$T/common/$f" "$repo/$f"
+    elif ! grep -q '^@AGENTS.md' "$repo/$f"; then echo "manual: $f has its own content; add the line '@AGENTS.md' yourself"
+    else echo "same:   $f"; fi
+  done
+  while read -r f; do
+    [ -e "$repo/$f" ] || { say "add:    $f"; do_ mkdir -p "$repo/$(dirname "$f")"; do_ cp "$T/common/$f" "$repo/$f"; }
+  done < <(cd "$T/common" && find .agents -type f)
+fi
+
+# Template-managed check files: added or refreshed, with a diff first.
+for f in "${managed[@]}"; do
+  src="$T/$stack/$f"; dst="$repo/$f"
+  if [ ! -f "$dst" ]; then say "add:    $f"
+  elif ! cmp -s "$src" "$dst"; then
+    say "update: $f"; diff -u --label "$f (repo)" --label "$f (template)" "$dst" "$src" | sed 's/^/        /' || true
+  else echo "same:   $f"; continue; fi
+  do_ mkdir -p "$(dirname "$dst")"; do_ cp "$src" "$dst"
+done
+
+# Pre-commit hook runs the stack check. An existing hook is kept; the check line is appended if missing.
+hook="$repo/.githooks/pre-commit"
+if [ -n "$check" ]; then
+  if [ ! -f "$hook" ]; then
+    say "add:    .githooks/pre-commit"; do_ mkdir -p "$repo/.githooks"; do_ cp "$T/$stack/.githooks/pre-commit" "$hook"; do_ chmod +x "$hook"
+  elif ! grep -qF "$check" "$hook"; then
+    say "append: ./$check to .githooks/pre-commit"; [ $apply = 1 ] && printf './%s\n' "$check" >> "$hook"
+  else echo "same:   .githooks/pre-commit runs $check"; fi
+  if [ -d "$repo/.git" ] && [ "$(git -C "$repo" config core.hooksPath || true)" != ".githooks" ]; then
+    say "config: core.hooksPath .githooks"; do_ git -C "$repo" config core.hooksPath .githooks
+  fi
+else
+  grep -qs eslint.boundaries "$repo/eslint.config.js" || echo "manual: import ./eslint.boundaries.js into eslint.config.js; lint runs it"
+fi
+
+# Baseline today's violations so only new ones fail.
+if [ $adopt = 1 ]; then
+  if [ -n "$check" ]; then
+    if [ $apply = 1 ]; then (cd "$repo" && "./$check" --write-baseline)
+    else say "run:    $check --write-baseline"; fi
+  else
+    echo "manual: npx eslint . --suppress-rule no-restricted-imports"
+    echo "        (records today's boundary violations in eslint-suppressions.json)"
+  fi
+fi
+
+if [ $apply = 1 ]; then echo "applied. Review with: git -C $repo status && git -C $repo diff"
+elif [ $changes -gt 0 ]; then echo "dry run: $changes change(s). Re-run with --apply to make them."
+else echo "up to date"; fi

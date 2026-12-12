@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Manage repositories from a developer-owned manifest.
+# Usage: workspace setup|pull|status <workspace-root> <manifest-file>
+# Manifest: one "directory clone-url [branch]" entry per line; blank lines and # comments are ignored.
+set -euo pipefail
+[ "$#" -eq 3 ] || { echo "usage: workspace setup|pull|status <workspace-root> <manifest-file>" >&2; exit 2; }
+cmd="$1"; root="$2"; manifest="$3"
+case "$cmd" in setup|pull|status) ;; *) echo "unknown command: $cmd" >&2; exit 2;; esac
+[ -f "$manifest" ] || { echo "manifest not found: $manifest" >&2; exit 2; }
+[ "$cmd" = setup ] && mkdir -p "$root"
+[ -d "$root" ] || { echo "workspace root not found: $root" >&2; exit 2; }
+enable_hooks(){ [ -d "$1/.githooks" ] && git -C "$1" config core.hooksPath .githooks; }
+while read -r name url branch extra; do
+  case "$name" in ""|\#*) continue;; esac
+  [ -z "$extra" ] || { echo "invalid manifest line for $name: expected directory URL [branch]" >&2; exit 2; }
+  case "$name" in /*|..|../*|*/../*|*/..) echo "unsafe repository directory: $name" >&2; exit 2;; esac
+  dir="$root/$name"
+  case "$cmd" in
+    setup)
+      if [ -d "$dir/.git" ]; then enable_hooks "$dir"; echo "exists  $name"
+      else
+        mkdir -p "$(dirname "$dir")"
+        if git clone "$url" "$dir"; then enable_hooks "$dir"; echo "cloned  $name"; else echo "FAILED  $name ($url)" >&2; fi
+      fi ;;
+    pull)
+      [ -d "$dir/.git" ] || { echo "MISSING $name (run workspace setup)"; continue; }
+      current="$(git -C "$dir" branch --show-current)"
+      target="$branch"; [ -n "$target" ] || target="$current"
+      if git -C "$dir" pull --ff-only origin "$target"; then echo "updated $name ($target)"; else echo "FAILED  $name ($target)" >&2; fi ;;
+    status)
+      [ -d "$dir/.git" ] || { printf '%-28s %s\n' "$name" MISSING; continue; }
+      current="$(git -C "$dir" branch --show-current)"
+      counts="$(git -C "$dir" rev-list --left-right --count "HEAD...origin/$current" 2>/dev/null || printf '? ?')"
+      dirty="$(git -C "$dir" status --short | wc -l | tr -d ' ')"
+      printf '%-28s %-16s ahead/behind %-9s dirty %s\n' "$name" "$current" "$counts" "$dirty" ;;
+  esac
+done < "$manifest"

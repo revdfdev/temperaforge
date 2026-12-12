@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">example-app</string>
+    <string name="tap">Tap</string>
+    <plurals name="taps">
+        <item quantity="one">Tapped %d time</item>
+        <item quantity="other">Tapped %d times</item>
+    </plurals>
+</resources>

@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Create a new project from ~/temperaforge/templates.
+# Usage: new-project <go|flutter|react|rust|android> <dir> [--module <go module path>] [--ui compose|views] [--deploy]
+#   --ui      android only, required: the app's UI toolkit
+#   --deploy  also add k8s/ (ArgoCD) and terraform/
+set -euo pipefail
+T="$(cd "$(dirname "$(readlink -f "$0")")/../templates" && pwd)"
+die() { echo "new-project: $*" >&2; exit 1; }
+
+stack="${1:-}"; dir="${2:-}"; shift 2 2>/dev/null || die "usage: new-project <go|flutter|react|rust|android> <dir> [--module M] [--ui compose|views] [--deploy]"
+module=""; ui=""; deploy=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --module) module="$2"; shift 2 ;;
+    --ui) ui="$2"; shift 2 ;;
+    --deploy) deploy=1; shift ;;
+    *) die "unknown option $1" ;;
+  esac
+done
+[ -d "$T/$stack" ] && [ "$stack" != common ] || die "unknown stack '$stack' (go, flutter, react, rust, android)"
+name="$(basename "$dir")"
+[[ "$name" =~ ^[a-z][a-z0-9-]*$ ]] || die "name '$name' must be lowercase letters, digits and dashes"
+[ ! -e "$dir" ] || [ -z "$(ls -A "$dir")" ] || die "$dir exists and is not empty"
+snake="${name//-/_}"
+if [ "$stack" = android ]; then
+  [ "$ui" = compose ] || [ "$ui" = views ] || die "android needs --ui compose or --ui views"
+elif [ -n "$ui" ]; then
+  die "--ui is for android only"
+fi
+
+copy() { # copy every file of template dir $1 into $2, overwriting
+  (cd "$1" && find . -type f) | while read -r f; do
+    mkdir -p "$2/$(dirname "$f")"; cp "$1/$f" "$2/$f"
+  done
+}
+rename_in() { grep -rlF "$1" "$dir" --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=.dart_tool 2>/dev/null \
+  | xargs -r sed -i "s#$1#$2#g" || true; }
+
+case "$stack" in
+  go|rust)
+    mkdir -p "$dir"; copy "$T/$stack" "$dir" ;;
+  flutter)
+    flutter create --project-name "$snake" "$dir" >/dev/null
+    rm -f "$dir/analysis_options.yaml"
+    copy "$T/flutter" "$dir"
+    mkdir -p "$dir"/lib/app/{core,data/models,data/providers,data/repositories,modules,routes,services}
+    find "$dir/lib/app" -type d -empty -exec touch {}/.gitkeep \;
+    (cd "$dir" && flutter pub add get dio >/dev/null) ;;
+  react)
+    mkdir -p "$(dirname "$dir")"
+    (cd "$(dirname "$dir")" && npm create vite@latest "$name" -- --template react-ts --no-interactive </dev/null >/dev/null)
+    [ -f "$dir/package.json" ] || die "create-vite did not create $dir/package.json"
+    rm -f "$dir"/eslint.config.*
+    copy "$T/react" "$dir"
+    mkdir -p "$dir"/src/{core,shared,features}
+    find "$dir/src" -type d -empty -exec touch {}/.gitkeep \;
+    (cd "$dir" && npm install --silent >/dev/null && npm install --silent @reduxjs/toolkit react-redux react-router-dom >/dev/null \
+      && npm uninstall --silent oxlint >/dev/null \
+      && npm install --silent -D "typescript@<6.1" eslint @eslint/js typescript-eslint >/dev/null)
+    # typescript-eslint supports TypeScript below 6.1; create-vite may ship a newer one and oxlint.
+    rm -f "$dir"/.oxlintrc.json
+    sed -i -E 's/"lint": "[^"]*"/"lint": "eslint ."/' "$dir/package.json"
+    tsv=$(cd "$dir" && node -p "require('typescript/package.json').version")
+    sed -i -E "s/\"typescript\": \"<6.1\"/\"typescript\": \"~$tsv\"/" "$dir/package.json" ;;
+  android)
+    mkdir -p "$dir"; copy "$T/android/base" "$dir"; copy "$T/android/$ui" "$dir"
+    for d in "$dir"/app/src/main/java "$dir"/app/src/test/java; do
+      mkdir -p "$d/com/$snake"; mv "$d/com/example/app" "$d/com/$snake/app"; rmdir "$d/com/example"
+    done
+    rename_in "com.example.app" "com.$snake.app" ;;
+esac
+
+copy "$T/common" "$dir"
+if [ $deploy = 1 ]; then
+  mkdir -p "$dir/k8s" "$dir/terraform"; copy "$T/gitops" "$dir/k8s"; copy "$T/terraform" "$dir/terraform"
+fi
+
+# Names: example-app -> <name>; Go module path; Rust crate names.
+if [ "$stack" = go ]; then rename_in "example.com/example-app" "${module:-$name}"; fi
+if [ "$stack" = rust ]; then
+  mv "$dir/crates/example-core" "$dir/crates/$name-core"; mv "$dir/crates/example-app" "$dir/crates/$name-app"
+  rename_in "example-core" "$name-core"; rename_in "example_core" "${snake}_core"; rename_in "example-app" "$name-app"
+fi
+rename_in "example-app" "$name"
+sed -i "s#<project>#$name#" "$dir/AGENTS.md"
+
+git -C "$dir" init -q -b main 2>/dev/null || git -C "$dir" init -q
+[ -d "$dir/.githooks" ] && git -C "$dir" config core.hooksPath .githooks
+echo "created $dir ($stack$([ $deploy = 1 ] && echo ' + k8s + terraform'))"
+
+case "$stack" in
+  go) (cd "$dir" && go mod tidy >/dev/null && go build ./... && ./scripts/check-layers.sh) ;;
+  rust) (cd "$dir" && cargo build -q && ./scripts/check-deps.sh) ;;
+  flutter) (cd "$dir" && flutter analyze >/dev/null && echo "analyze ok" && ./scripts/check-imports.sh) ;;
+  react) (cd "$dir" && npx eslint . >/dev/null && echo "lint ok") ;;
+  android) (cd "$dir" && ./gradlew -q --console=plain lint testDebugUnitTest assembleDebug && echo "build ok") ;;
+esac
+echo "next: fill in AGENTS.md (project facts only), then make the first commit"
