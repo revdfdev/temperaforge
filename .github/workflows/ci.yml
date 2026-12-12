@@ -23,7 +23,10 @@ jobs:
       - name: Shell syntax
         run: |
           bash -n link.sh
+          bash -n link.sh
           find bin git-hooks hooks scripts claude-hooks templates -type f \( -name '*.sh' -o -path '*/.githooks/*' -o -name gradlew \) -print0 | xargs -0 -r -n1 bash -n
+      - name: Installer dry run
+        run: ./link.sh --dry-run
       - name: Validate JSON
         run: python3 -m json.tool claude-hooks/hooks.json >/dev/null
       - name: Enforce public repository boundary

@@ -52,7 +52,7 @@ HOOKS="$ROOT/git-hooks"; CURRENT="$(git config --global --get core.hooksPath 2>/
 if [ "$MODE" = --uninstall ]; then [ "$CURRENT" = "$HOOKS" ] && { run git config --global --unset core.hooksPath; echo "unset global Git hooks"; CHANGES=1; }
 elif [ -z "$CURRENT" ] || [ "$CURRENT" = "$HOOKS" ]; then [ "$CURRENT" = "$HOOKS" ] && echo "ok: global Git hooks" || { run git config --global core.hooksPath "$HOOKS"; echo "set global Git hooks"; CHANGES=1; }
 else echo "skip: global core.hooksPath already points to $CURRENT"; fi
-python3 - "$ROOT" "$HOME/.claude/settings.json" "$MODE" <<'PY'
+python3 - "$ROOT" "$HOME/.claude/settings.json" "$MODE" <<'PY' || { [ "$MODE" = --check ] && CHANGES=1 || exit 1; }
 import json,os,sys
 root,path,mode=sys.argv[1:]
 with open(os.path.join(root,"claude-hooks/hooks.json"),encoding="utf-8") as f: wanted=json.load(f)

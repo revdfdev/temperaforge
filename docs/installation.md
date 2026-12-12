@@ -40,6 +40,25 @@ If you move this checkout, rerun `./link.sh`. Old links are reported as conflict
 
 The installer links skills into detected parallel-account skill folders. To also link shared instructions, settings, commands and rules, run `scripts/link-parallel-claude.sh`. Account credentials remain separate.
 
+## External repository workspaces
+
+The generic `bin/workspace` command can clone, fast-forward and report on repositories listed in a manifest that you own outside TemperaForge. Each non-comment line is `directory clone-url [branch]`.
+
+```text
+service-a https://github.com/example/service-a.git main
+shared-lib https://github.com/example/shared-lib.git
+```
+
+Run it with an explicit workspace root and manifest:
+
+```sh
+bin/workspace setup /path/to/workspace /path/to/repos.txt
+bin/workspace status /path/to/workspace /path/to/repos.txt
+bin/workspace pull /path/to/workspace /path/to/repos.txt
+```
+
+No repository list, organization URL or workspace content is included in TemperaForge.
+
 ## Project-scoped setup
 
 ```sh
