@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Minimal Claude Code session-start diagnostic; does not modify settings.
+set -euo pipefail
+echo "TemperaForge instructions: ensure AGENTS.md and applicable skills are loaded."
