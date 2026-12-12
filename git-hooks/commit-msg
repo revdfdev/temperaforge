@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# Optional commit-message quality check. Install only in repositories where desired.
 set -euo pipefail
-file="$1"; msg="$(sed '/^#/d' "$file")"; subject="$(printf '%s\n' "$msg" | sed -n '/[^[:space:]]/{p;q}')"
-problems=()
-[ "${#subject}" -le 72 ] || problems+=("subject exceeds 72 characters")
-[[ "$subject" != *. ]] || problems+=("subject ends with a full stop")
-if [ "${#problems[@]}" -gt 0 ]; then printf 'commit-msg: %s\n' "${problems[@]}" >&2; exit 1; fi
+file="$1"; msg="$(sed -e '/^# -\{24\} >8 -\{24\}$/,$d' -e '/^#/d' "$file")"
+subject="$(printf '%s\n' "$msg" | sed -n '/[^[:space:]]/{p;q}')"
+len="$(printf '%s' "$subject" | wc -m)"
+case "$subject" in Merge*|Revert*|fixup!*|squash!*|amend!*) ;; *)
+  [ "$len" -le 72 ] || { echo "commit-msg: subject exceeds 72 characters" >&2; exit 1; }
+  [[ "$subject" != *. ]] || { echo "commit-msg: subject ends with a full stop" >&2; exit 1; }
+esac
+hook="$(git rev-parse --git-common-dir)/hooks/commit-msg"
+[ -x "$hook" ] && exec "$hook" "$@"
+exit 0

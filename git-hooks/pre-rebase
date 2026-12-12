@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Forward a global Git hook to the repository-local hook, when present.
+set -euo pipefail
+hook="$(git rev-parse --git-common-dir)/hooks/$(basename "$0")"
+[ -x "$hook" ] && exec "$hook" "$@"
+exit 0

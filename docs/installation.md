@@ -1,97 +1,52 @@
 # Installation
 
-TemperaForge is deliberately opt-in. Cloning it does not modify global agent settings, shell paths, Git configuration, MCP registrations or system services.
+TemperaForge has one integration entry point. It links shared instructions, skills and CLI tools, and configures optional agent and Git integrations. It does not copy project workspaces or credentials.
 
-## Clone
+## Install
 
 ```sh
 git clone https://github.com/revdfdev/temperaforge.git
 cd temperaforge
+./link.sh --dry-run
+./link.sh
 ```
 
-## Instructions and skills
+The installer is safe to rerun. It creates missing symlinks, skips existing user files and links that point elsewhere, merges only TemperaForge Claude hooks, and preserves unrelated settings.
 
-Read [AGENTS.md](../AGENTS.md), then merge its rules into the instruction file your coding agent actually loads. Do not overwrite existing project-specific instructions.
+## What it configures
 
-### Install skills for Codex
+- Codex-compatible skills in `~/.agents/skills` and shared instructions in `~/.codex/AGENTS.md`.
+- Claude Code skills, shared instructions and optional hooks in `~/.claude`.
+- Antigravity skills and generated `~/.gemini/GEMINI.md` instructions.
+- Skills for Cursor, Copilot, OpenCode and Kimi only when their configuration directories already exist.
+- Skills for detected Claude Parallel Accounts folders with a `.credentials.json` marker. Credentials are never read or copied.
+- Every command in `bin/` linked into `~/.local/bin`.
+- Global Git hooks, only when `core.hooksPath` is unset or already points to this checkout. Shared hooks forward to repository-local hooks.
 
-Codex discovers personal skills from `~/.agents/skills` and supports symlinked skill folders. From the cloned TemperaForge directory:
+The installer does not install agent applications, change shell startup files, enable system services or clone project repositories.
+
+## Check and uninstall
 
 ```sh
-bin/link-skills "$HOME/.agents/skills" --dry-run
-bin/link-skills "$HOME/.agents/skills"
+./link.sh --check
+./link.sh --uninstall
 ```
 
-### Install skills for Claude Code
+`--check` exits nonzero when links or generated integrations are missing or a destination conflict needs attention. `--uninstall` removes only links pointing to this checkout, removes generated Antigravity instructions and TemperaForge Claude hook entries, and unsets the global Git hooks path only if it still points here. User-authored files and settings are preserved.
 
-Claude Code uses `~/.claude/skills` for personal skills:
+If you move this checkout, rerun `./link.sh`. Old links are reported as conflicts rather than silently replaced.
 
-```sh
-bin/link-skills "$HOME/.claude/skills" --dry-run
-bin/link-skills "$HOME/.claude/skills"
-```
+## Parallel Claude accounts
 
-If you use both agents, run both sets of commands. For project-scoped installation, replace the home-directory destination with `.agents/skills` (Codex-compatible agents) or `.claude/skills` (Claude Code) inside the target project.
+The installer links skills into detected parallel-account skill folders. To also link shared instructions, settings, commands and rules, run `scripts/link-parallel-claude.sh`. Account credentials remain separate.
 
-The linker creates missing symlinks only; it skips existing files and links. It does not discover or modify global agent directories or agent configuration automatically. Keep the TemperaForge checkout at its current path while using these links, because they point back to this checkout.
-
-## Create a project
+## Project-scoped setup
 
 ```sh
-bin/new-project go ./my-service
-bin/new-project rust ./my-core
-bin/new-project flutter ./my-mobile-app
-bin/new-project react ./my-web-app
-bin/new-project android ./my-android-app --ui compose
-bin/new-project go ./my-service --deploy
-```
-
-The Go, Rust, Flutter, React and Android generators require their respective SDKs/toolchains. React additionally requires Node.js/npm. The deployment option adds GitOps and Terraform starter directories. Review every generated file and replace placeholder values before use.
-
-## Adopt checks in an existing project
-
-Preview changes first:
-
-```sh
-bin/template-sync /path/to/repo go --adopt
-```
-
-Apply only after reviewing the proposed changes:
-
-```sh
-bin/template-sync /path/to/repo go --adopt --apply
-```
-
-Supported checks: Go, Rust, Flutter and React. For React, import `./eslint.boundaries.js` from the project's ESLint configuration.
-
-## External workspaces
-
-TemperaForge does not contain project workspaces. Store your workspace wherever you choose, then link its shared context into a project:
-
-```sh
+bin/link-skills /path/to/project/.agents/skills
 bin/workspace-link /path/to/external-workspace /path/to/project --dry-run
-bin/workspace-link /path/to/external-workspace /path/to/project
 ```
 
-The utility links only missing `AGENTS.md`, `CLAUDE.md` and `.agents/` entries. It never replaces existing project files.
+For Claude Code, use `.claude/skills` instead of `.agents/skills`.
 
-## Optional hooks
-
-Generic Git and Claude Code hook examples are provided under `git-hooks/` and `claude-hooks/`. Read and install them explicitly. Do not set global `core.hooksPath` to this repository unless you intend the hook to affect every repository on that machine. Claude Code hook paths must be made absolute for your checkout before adding them to your Claude settings.
-
-## Register and quality checks
-
-```sh
-bin/register-check path/to/register.md
-bin/quality-check path/to/report.json
-python3 -m unittest discover -s tests -v
-```
-
-## Boundaries
-
-No personal workspaces, real credentials, private certificates, backups, account folders, private MCP registrations or project-specific timers are shipped. Use placeholders and your own secrets manager for environment-specific configuration.
-
-
-## License
-
-TemperaForge is distributed under the [MIT License](../LICENSE).
+See [workspace linking](workspaces.md), [MCP integration](mcp-integration.md) and the [template catalogue](../templates/README.md).

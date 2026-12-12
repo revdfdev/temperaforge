@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Forward to global TemperaForge commit-msg check from projects with their own hooksPath.
+set -euo pipefail
+shared="$(git config --global --get core.hooksPath 2>/dev/null || true)/commit-msg"
+[ -x "$shared" ] && exec "$shared" "$@"
+exit 0
