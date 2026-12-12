@@ -81,6 +81,7 @@ for event,groups in wanted.items():
 if not hooks: current.pop("hooks",None)
 if changed:
  if mode in ("--dry-run","--check"): print("would update Claude Code hooks")
+  if mode=="--check": sys.exit(1)
  else:
   os.makedirs(os.path.dirname(path),exist_ok=True)
   with open(path,"w",encoding="utf-8") as f: json.dump(current,f,indent=2); f.write("\n")
@@ -94,13 +95,16 @@ python3 - "$LOCAL" "$HOME" "$MODE" <<'PY'
 import json, os, sys
 local, home, mode = sys.argv[1:]
 with open(local, encoding="utf-8") as f: config = json.load(f)
+drift = False
 def merge(path, additions, convert):
+    global drift
     if not additions: return
     current = {}
     if os.path.isfile(path) and os.path.getsize(path):
         with open(path, encoding="utf-8") as f: current = json.load(f)
     servers = current.setdefault("mcpServers", {})
     missing = {name: convert(value) for name, value in additions.items() if name not in servers}
+    if mode == "--check" and missing: drift = True
     for name in additions:
         print(("would add" if mode in ("--dry-run", "--check") and name in missing else "add" if name in missing else "keep") + " MCP " + name)
     if missing and mode not in ("--dry-run", "--check"):
@@ -114,6 +118,7 @@ if os.path.isdir(os.path.join(second, ".gemini")): homes.append(second)
 for h in homes:
     merge(os.path.join(h, ".gemini/config/mcp_config.json"), config.get("antigravity", {}),
           lambda value: {"command": value[0], "args": value[1:]})
+if drift: sys.exit(1)
 PY
 elif [ "$MODE" != --uninstall ]; then
   echo "info: no mcp/servers.local.json; MCP registration skipped"
