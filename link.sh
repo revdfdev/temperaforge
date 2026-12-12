@@ -80,7 +80,7 @@ for event,groups in wanted.items():
    if cmd not in known: existing.append(group); known.add(cmd); changed=True
 if not hooks: current.pop("hooks",None)
 if changed:
- if mode=="--dry-run": print("would update Claude Code hooks")
+ if mode in ("--dry-run","--check"): print("would update Claude Code hooks")
  else:
   os.makedirs(os.path.dirname(path),exist_ok=True)
   with open(path,"w",encoding="utf-8") as f: json.dump(current,f,indent=2); f.write("\n")
@@ -106,7 +106,7 @@ def merge(path, additions, convert):
     if missing and mode not in ("--dry-run", "--check"):
         servers.update(missing)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f: json.dump(current, f, indent=2); f.write("\\n")
+        with open(path, "w", encoding="utf-8") as f: json.dump(current, f, indent=2); f.write("\n")
 merge(os.path.join(home, ".claude.json"), config.get("claude", {}), lambda value: value)
 homes = [home]
 second = os.path.join(home, ".antigravity-profile-2")
