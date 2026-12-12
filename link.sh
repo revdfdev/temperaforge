@@ -2,9 +2,9 @@
 # Install, check or remove TemperaForge integrations.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-MODE="$1"; [ -n "$MODE" ] || MODE=install
+MODE="$(if [ "$#" -gt 0 ]; then printf "%s" "$1"; else printf install; fi)"
 case "$MODE" in install|--dry-run|--check|--uninstall) ;; -h|--help) echo "usage: ./link.sh [--dry-run|--check|--uninstall]"; exit 0;; *) echo "unknown option: $MODE" >&2; exit 2;; esac
-DRY=0; [ "$MODE" = --dry-run ] && DRY=1
+DRY=0; { [ "$MODE" = --dry-run ] || [ "$MODE" = --check ]; } && DRY=1
 CHANGES=0
 run(){ if [ "$DRY" = 1 ]; then echo "would: $*"; else "$@"; fi; }
 link_one(){
@@ -87,7 +87,38 @@ if changed:
   print("updated Claude Code hooks")
 else: print("Claude Code hooks current")
 PY
-if [ "$MODE" = --check ]; then [ "$CHANGES" -eq 0 ] && echo "TemperaForge integrations current." || { echo "Integration drift/conflicts found."; exit 1; }
+
+LOCAL="$ROOT/mcp/servers.local.json"
+if [ "$MODE" != --uninstall ] && [ -f "$LOCAL" ]; then
+python3 - "$LOCAL" "$HOME" "$MODE" <<'PY'
+import json, os, sys
+local, home, mode = sys.argv[1:]
+with open(local, encoding="utf-8") as f: config = json.load(f)
+def merge(path, additions, convert):
+    if not additions: return
+    current = {}
+    if os.path.isfile(path) and os.path.getsize(path):
+        with open(path, encoding="utf-8") as f: current = json.load(f)
+    servers = current.setdefault("mcpServers", {})
+    missing = {name: convert(value) for name, value in additions.items() if name not in servers}
+    for name in additions:
+        print(("would add" if mode in ("--dry-run", "--check") and name in missing else "add" if name in missing else "keep") + " MCP " + name)
+    if missing and mode not in ("--dry-run", "--check"):
+        servers.update(missing)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f: json.dump(current, f, indent=2); f.write("\\n")
+merge(os.path.join(home, ".claude.json"), config.get("claude", {}), lambda value: value)
+homes = [home]
+second = os.path.join(home, ".antigravity-profile-2")
+if os.path.isdir(os.path.join(second, ".gemini")): homes.append(second)
+for h in homes:
+    merge(os.path.join(h, ".gemini/config/mcp_config.json"), config.get("antigravity", {}),
+          lambda value: {"command": value[0], "args": value[1:]})
+PY
+elif [ "$MODE" != --uninstall ]; then
+  echo "info: no mcp/servers.local.json; MCP registration skipped"
+fi
+\nif [ "$MODE" = --check ]; then [ "$CHANGES" -eq 0 ] && echo "TemperaForge integrations current." || { echo "Integration drift/conflicts found."; exit 1; }
 elif [ "$MODE" = --dry-run ]; then echo "dry run complete; no changes made."
 elif [ "$MODE" = --uninstall ]; then echo "uninstall complete; user-authored files untouched."
 else echo "TemperaForge integrations installed."; fi
