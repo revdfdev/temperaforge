@@ -1,0 +1,32 @@
+when:
+  - event: [push, tag]
+
+steps:
+  check:
+    image: node:22-alpine
+    commands:
+      - npm ci
+      - npx tsc --noEmit -p tsconfig.app.json
+      - npx eslint .
+      - '[ ! -f eslint-suppressions.json ] || { npx eslint . --prune-suppressions && git diff --exit-code eslint-suppressions.json; }'
+      - npm test --if-present
+
+  build:
+    image: woodpeckerci/plugin-kaniko
+    when:
+      - event: push
+        branch: main
+    settings:
+      registry: registry.example.invalid
+      repo: project/example-app
+      username:
+        from_secret: REGISTRY_USERNAME
+      password:
+        from_secret: REGISTRY_PASSWORD
+      dockerfile: Dockerfile
+      tags:
+        - ${CI_COMMIT_SHA}
+    depends_on:
+      - check
+
+  # Deployment: append the steps from templates/gitops/ci/woodpecker-deploy.yml here.
