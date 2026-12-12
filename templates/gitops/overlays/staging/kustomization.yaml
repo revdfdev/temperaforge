@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: example-staging
+resources:
+  - ../../base
+  - sealed-secret.yaml
+configMapGenerator:
+  - name: example-app-config
+    envs:
+      - config.env
+images:
+  - name: example-app
+    newName: registry.example.invalid/your-project/example-app
+    newTag: "0000000" # commit SHA; written by CI
+replicas:
+  - name: example-app
+    count: 1
+patches:
+  - target:
+      kind: Ingress
+      name: example-app
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: staging.example.invalid
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: staging.example.invalid
