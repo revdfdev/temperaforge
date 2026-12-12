@@ -28,7 +28,7 @@ for path in root.rglob("*"):
         path.write_text(text.replace(old, new), encoding="utf-8")
 PY
 }
-mkdir -p "$dir"
+if [ "$stack" = flutter ] || [ "$stack" = react ]; then mkdir -p "$(dirname "$dir")"; else mkdir -p "$dir"; fi
 case "$stack" in
  go|rust) copy "$T/$stack" "$dir";;
  flutter) command -v flutter >/dev/null || die "Flutter SDK required"; flutter create --project-name "$snake" "$dir" >/dev/null; copy "$T/flutter" "$dir"; mkdir -p "$dir/lib/app"/{core,data/models,data/providers,data/repositories,modules,routes,services};;
