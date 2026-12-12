@@ -11,16 +11,29 @@ cd temperaforge
 
 ## Instructions and skills
 
-Read [AGENTS.md](../AGENTS.md). Configure your coding agent to load it through the agent's native project/global instruction mechanism. Expose the directories under `skills/` through its supported skills mechanism.
+Read [AGENTS.md](../AGENTS.md), then merge its rules into the instruction file your coding agent actually loads. Do not overwrite existing project-specific instructions.
 
-To link skills into an explicitly selected skills directory:
+### Install skills for Codex
+
+Codex discovers personal skills from `~/.agents/skills` and supports symlinked skill folders. From the cloned TemperaForge directory:
 
 ```sh
-bin/link-skills /path/to/agent/skills --dry-run
-bin/link-skills /path/to/agent/skills
+bin/link-skills "$HOME/.agents/skills" --dry-run
+bin/link-skills "$HOME/.agents/skills"
 ```
 
-The linker creates missing symlinks only; it skips existing files and links. It does not discover or modify global agent directories automatically.
+### Install skills for Claude Code
+
+Claude Code uses `~/.claude/skills` for personal skills:
+
+```sh
+bin/link-skills "$HOME/.claude/skills" --dry-run
+bin/link-skills "$HOME/.claude/skills"
+```
+
+If you use both agents, run both sets of commands. For project-scoped installation, replace the home-directory destination with `.agents/skills` (Codex-compatible agents) or `.claude/skills` (Claude Code) inside the target project.
+
+The linker creates missing symlinks only; it skips existing files and links. It does not discover or modify global agent directories or agent configuration automatically. Keep the TemperaForge checkout at its current path while using these links, because they point back to this checkout.
 
 ## Create a project
 
@@ -77,3 +90,8 @@ python3 -m unittest discover -s tests -v
 ## Boundaries
 
 No personal workspaces, real credentials, private certificates, backups, account folders, private MCP registrations or project-specific timers are shipped. Use placeholders and your own secrets manager for environment-specific configuration.
+
+
+## License
+
+TemperaForge is distributed under the [MIT License](../LICENSE).
