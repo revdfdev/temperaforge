@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Link an external workspace's shared agent context into a project.
+# Usage: workspace-link <workspace-dir> <project-dir> [--dry-run] [--yes]
+# TemperaForge does not store or manage workspace directories.
+set -euo pipefail
+dry=0; yes=0; args=()
+for a in "$@"; do case "$a" in --dry-run) dry=1;; --yes) yes=1;; *) args+=("$a");; esac; done
+[ "${#args[@]}" -eq 2 ] || { echo "usage: workspace-link <workspace-dir> <project-dir> [--dry-run] [--yes]" >&2; exit 2; }
+ws="$(cd "${args[0]}" && pwd)"; project="$(cd "${args[1]}" && pwd)"
+ask(){ [ "$yes" = 1 ] && return 0; read -r -p "$1 [y/N] " a </dev/tty || return 1; [[ "$a" =~ ^[Yy] ]]; }
+for f in AGENTS.md CLAUDE.md .agents; do
+ src="$ws/$f"; dst="$project/$f"; [ -e "$src" ] || continue
+ if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then echo "ok $f"; continue; fi
+ if [ -e "$dst" ] || [ -L "$dst" ]; then echo "skip $f: destination already exists (move it yourself before linking)"; continue; fi
+ if [ "$dry" = 1 ]; then echo "would link $f -> $src"; elif ask "Link $f?"; then ln -s "$src" "$dst"; echo "linked $f"; else echo "skipped $f"; fi
+done
