@@ -1,55 +1,79 @@
-# Installation and integration
+# Installation
 
-TemperaForge is currently a collection of shared instructions, skills and small Python tools. It does not install agent plugins, register MCP servers or change global settings automatically.
+TemperaForge is deliberately opt-in. Cloning it does not modify global agent settings, shell paths, Git configuration, MCP registrations or system services.
 
-## 1. Clone
+## Clone
 
 ```sh
 git clone https://github.com/revdfdev/temperaforge.git
 cd temperaforge
 ```
 
-Keep this checkout in a stable location. If you use symlinks, point them at this checkout rather than copying files that can drift.
+## Instructions and skills
 
-## 2. Connect the shared rules
+Read [AGENTS.md](../AGENTS.md). Configure your coding agent to load it through the agent's native project/global instruction mechanism. Expose the directories under `skills/` through its supported skills mechanism.
 
-Place or link `AGENTS.md` into the instruction entry point your coding agent actually reads. Some tools discover repository-level `AGENTS.md`; others use a vendor-specific global file such as `CLAUDE.md` or `GEMINI.md`.
-
-Do not assume that a tool expands imports, reads symlinks, or reloads changed instructions in an already-running session. Verify its behaviour with a small test and start a fresh session after changing global instructions when necessary.
-
-## 3. Connect skills
-
-Expose the directories under `skills/` through the agent's supported skills mechanism. Preserve each skill directory and its `SKILL.md` filename. Do not flatten the files: skill names and relative references depend on the directory structure.
-
-Claude Code and Antigravity have both been used with the originating private setup. This public extraction has not yet been independently validated across every supported version or installation layout. Check the current documentation for your agent before wiring global paths.
-
-## 4. Configure a repository
-
-Keep TemperaForge's reusable rules separate from project facts. Each project should maintain its own `AGENTS.md` describing ownership, architecture, contracts, domain rules, commands and constraints.
-
-Set modes locally in the target repository:
+To link skills into an explicitly selected skills directory:
 
 ```sh
-git config agent.mode self
-git config agent.mode ai
-git config agent.quality on
+bin/link-skills /path/to/agent/skills --dry-run
+bin/link-skills /path/to/agent/skills
 ```
 
-Only one `agent.mode` value should be active: `self` or `ai`. Quality Mode is independent and can be enabled with either. These settings live in that clone's `.git/config`; they are not committed or automatically propagated to other clones.
+The linker creates missing symlinks only; it skips existing files and links. It does not discover or modify global agent directories automatically.
 
-## 5. Validate the tools
-
-Python 3.10 or newer is recommended. The tools use only the Python standard library.
+## Create a project
 
 ```sh
+bin/new-project go ./my-service
+bin/new-project rust ./my-core
+bin/new-project flutter ./my-mobile-app
+bin/new-project react ./my-web-app
+bin/new-project android ./my-android-app --ui compose
+bin/new-project go ./my-service --deploy
+```
+
+The Go, Rust, Flutter, React and Android generators require their respective SDKs/toolchains. React additionally requires Node.js/npm. The deployment option adds GitOps and Terraform starter directories. Review every generated file and replace placeholder values before use.
+
+## Adopt checks in an existing project
+
+Preview changes first:
+
+```sh
+bin/template-sync /path/to/repo go --adopt
+```
+
+Apply only after reviewing the proposed changes:
+
+```sh
+bin/template-sync /path/to/repo go --adopt --apply
+```
+
+Supported checks: Go, Rust, Flutter and React. For React, import `./eslint.boundaries.js` from the project's ESLint configuration.
+
+## External workspaces
+
+TemperaForge does not contain project workspaces. Store your workspace wherever you choose, then link its shared context into a project:
+
+```sh
+bin/workspace-link /path/to/external-workspace /path/to/project --dry-run
+bin/workspace-link /path/to/external-workspace /path/to/project
+```
+
+The utility links only missing `AGENTS.md`, `CLAUDE.md` and `.agents/` entries. It never replaces existing project files.
+
+## Optional hooks
+
+Generic Git and Claude Code hook examples are provided under `git-hooks/` and `claude-hooks/`. Read and install them explicitly. Do not set global `core.hooksPath` to this repository unless you intend the hook to affect every repository on that machine. Claude Code hook paths must be made absolute for your checkout before adding them to your Claude settings.
+
+## Register and quality checks
+
+```sh
+bin/register-check path/to/register.md
+bin/quality-check path/to/report.json
 python3 -m unittest discover -s tests -v
-python3 -m py_compile bin/quality-check bin/agent-eval
-python3 bin/agent-eval list
 ```
 
-## Current limitations
+## Boundaries
 
-- No automatic installer or updater yet.
-- Agent-specific skill discovery and instruction reload behaviour must be checked for the exact tool/version.
-- The evaluation harness prepares tasks and scores evidence; it does not launch or orchestrate agents.
-- The evaluation condition is metadata. The harness does not inspect or switch Git configuration.
+No personal workspaces, real credentials, private certificates, backups, account folders, private MCP registrations or project-specific timers are shipped. Use placeholders and your own secrets manager for environment-specific configuration.
