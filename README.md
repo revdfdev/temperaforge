@@ -31,6 +31,10 @@ TemperaForge makes those expectations explicit and reusable across repositories 
 | **Quality Mode** | An independent quality overlay for requirements traceability, behaviour preservation and evidence. |
 | **31 reusable skills** | The complete reusable skill set from the source collection, including engineering, security, UX, QA, research, planning, continuity, cleanup, mentoring and communication. See the [full skills catalogue](skills/README.md). |
 | **Language references** | Go, Rust, React, Flutter, Kotlin and Android guidance under [skills/language/references](skills/language/references/). |
+| **Project templates** | Common, Go, Rust, React, Flutter, Android (Compose and Views), GitOps/Kustomize and Terraform scaffolds under [templates/](templates/). |
+| **Project tooling** | `new-project`, `template-sync`, `register-check` and `quality-check` for project creation, adoption and evidence validation. |
+| **External workspace linking** | `workspace-link` links context from a workspace stored outside this repository; TemperaForge never stores project workspaces. |
+| **Optional hooks** | Generic Git commit-message and Claude Code hook examples, installed only by explicit user choice. |
 | **Quality reports** | A small validator checks report structure and whether the declared outcome matches its evidence states. |
 | **Agent evaluation** | A repeatable harness compares agent behaviour across baseline, Self, AI and AI + Quality conditions. |
 
@@ -58,7 +62,7 @@ The framework does not change modes on its own. The active agent must load the r
 
 ## Quick start
 
-TemperaForge is currently distributed as instruction and skill files plus small Python tools. Integration and installation are intentionally explicit; no installer silently changes an agent's global configuration.
+TemperaForge includes instructions, skills, language references, project templates, small command-line tools and optional hook examples. Setup is opt-in: no installer silently changes global agent settings, Git configuration or system services.
 
 ```sh
 git clone https://github.com/revdfdev/temperaforge.git
@@ -95,19 +99,27 @@ python3 bin/agent-eval prepare approval-gate --condition baseline --agent "Agent
 
 Read [evals/README.md](evals/README.md) before running a comparison.
 
-## What this public extraction does not include
+## Public boundary: reusable framework, not personal workspace
 
-The private source repository is a complete personal development-machine setup, not just a portable framework. The public repository is a curated extraction, not a mirror. The following source components are not included here:
+The public repository carries the reusable engineering system from the private source, not the private development environment.
 
-- **Machine integration:** the `link.sh` symlink installer, global tool configuration, Claude Parallel Accounts linking and generated Antigravity configuration.
-- **Hooks and timers:** global Git hooks, Claude Code lifecycle/edit hooks and the project-specific systemd timer.
-- **MCP services:** private MCP server registrations, server implementations, credentials and message history. The email and WhatsApp skills here describe workflows only; they do not include transport services.
-- **Project workspaces:** private project-specific instructions, READMEs, trackers, handoffs, retros, deployment details and environment knowledge.
-- **Backups:** private access material, environment files, certificates and other credentials.
-- **Project scaffolding:** the source has common and stack-specific project templates, GitOps and Terraform templates, and `new-project` / `template-sync` commands. Those templates and commands have **not** been ported into this public repository.
-- **Private decision history:** the source's personal change log and machine-specific handoff notes.
+Included:
+- Common and stack-specific templates for Go, Rust, React, Flutter and Android.
+- GitOps/Kustomize and Terraform deployment scaffolds.
+- Project creation and template-adoption tools.
+- Generic Git and Claude Code hook examples.
+- A workspace-linking utility that accepts an external workspace path.
 
-These omissions are deliberate boundaries for this release, not claims that the source setup lacks those capabilities. In particular, TemperaForge does not currently provide a project generator, template-adoption tool, global installer, automatic skill linker, Git/Claude hook system or MCP server manager.
+Excluded by design:
+- Actual project workspaces, including personal or company-specific instructions, READMEs, trackers, handoffs, retros and project memory.
+- Credentials, environment files containing real values, certificates, private keys, backups and access material.
+- Company-specific architecture, infrastructure endpoints, account configuration and private decision history.
+- Private MCP server registrations, service endpoints and message history. The public repository documents integration patterns without carrying private service configuration.
+- Machine-specific installation state, personal account folders and project-specific timers.
+
+A workspace is always owned and stored by its developer outside TemperaForge. The `workspace-link` command only links selected files from that external directory into a project; it does not create a workspace directory in this repository.
+
+The project templates use example names and placeholder endpoints. Review and replace all environment, registry, DNS, state-backend and CI values before use. The templates are starting points, not production-ready infrastructure.
 
 ## Design principles
 
@@ -124,15 +136,18 @@ These omissions are deliberate boundaries for this release, not claims that the 
 ```text
 AGENTS.md                 Shared operating rules
 skills/                   31 reusable workflows and language references
-bin/                      Quality report and evaluation tools
+templates/                Common, language and deployment scaffolds
+bin/                      Project, workspace, register and quality tools
+git-hooks/                Optional generic Git hooks
+claude-hooks/             Optional Claude Code hook examples
 evals/                    Evaluation scenarios and guidance
 tests/                    Tests for the Python tools
-docs/                     Installation and contribution guidance
+docs/                     Installation, workspace and integration guidance
 ```
 
 ## Status
 
-TemperaForge is an early, practical extraction from a working private engineering setup. The reusable skills have been carried over as a complete collection, but the wider source setup has not been mirrored. This public distribution is being separated and validated independently. Compatibility, installation ergonomics and evaluation coverage will improve through real use and contributions.
+TemperaForge is a curated public extraction of reusable engineering rules, skills, language references, project templates and generic tooling. It intentionally does not mirror personal workspaces, credentials or machine configuration. Templates and hook integrations should be reviewed in the target environment before adoption; compatibility and automated test coverage will continue to improve through real use and contributions.
 
 See the [roadmap](ROADMAP.md) and [contributing guide](CONTRIBUTING.md).
 
