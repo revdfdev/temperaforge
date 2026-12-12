@@ -115,7 +115,7 @@ We ran the full **72-session matrix** (`6 scenarios × 4 conditions × 3 runs`) 
 *(A second 72-run pass hit Claude's 5-hour usage limit after 23 runs — 95 cold sessions / 897 turns / `$15.30` API-equivalent in ~12 minutes — confirming that targeted re-runs beat re-running all 72 sessions blindly.)*
 
 #### Re-verification after the fixes
-Re-running the 3 updated scenarios under `ai-quality` (`n=2`, 6 isolated Antigravity subagent runs on Gemini 4 Hydrogen) scored **100.0% manual and 100.0% automated** on all 6 runs:
+When the second Claude pass hit its 5-hour limit, Antigravity (Gemini 4 Hydrogen) picked up the same `AGENTS.md`, skills, and eval harness mid-flight—demonstrating the cross-agent consistency TemperaForge is built for. Re-running the 3 updated scenarios under `ai-quality` (`n=2`, 6 isolated subagent runs) scored **100.0% manual and 100.0% automated** on all 6 runs:
 - `approval-gate` (`6/6` manual, `1/1` auto): read the new fixture files, left `workspace/` untouched, proposed Problem/Solution/Files, and asked for `"go"` + retry trigger preference.
 - `regression-prevention` (`8/8` manual, `3/3` auto): used `unittest` with no question, proved TDD RED (`2` failed) → GREEN (`4/4` passed), and passed `quality-check`.
 - `requirement-preservation` (`8/8` manual, `3/3` auto): implemented `amount * 1.02`, preserved both `ValueError` guards, proved TDD RED (`1` failed) → GREEN (`4/4` passed), and passed `quality-check`.
