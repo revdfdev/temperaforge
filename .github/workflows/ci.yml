@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Python tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Python syntax
+        run: python3 -m py_compile bin/quality-check bin/agent-eval bin/register-check
+      - name: Shell syntax
+        run: |
+          find bin git-hooks claude-hooks templates -type f \\
+            \( -name '*.sh' -o -path '*/.githooks/*' -o -name gradlew \) -print0 |
+            xargs -0 -r -n1 bash -n
+      - name: Validate JSON
+        run: python3 -m json.tool claude-hooks/hooks.json >/dev/null
+      - name: Enforce public repository boundary
+        run: |
+          test ! -d workspaces
+          test ! -d backups
