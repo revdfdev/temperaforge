@@ -1,0 +1,24 @@
+# Checks Terraform on every push. Never applies: apply runs by hand after the plan is approved.
+# Needs secrets: AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY (state bucket), KUBECONFIG_CONTENT (read access).
+when:
+  - event: push
+    path: "terraform/**"
+
+steps:
+  check:
+    image: hashicorp/terraform:1.11
+    environment:
+      AWS_ACCESS_KEY_ID:
+        from_secret: AWS_ACCESS_KEY_ID
+      AWS_SECRET_ACCESS_KEY:
+        from_secret: AWS_SECRET_ACCESS_KEY
+      KUBECONFIG_CONTENT:
+        from_secret: KUBECONFIG_CONTENT
+    commands:
+      - terraform fmt -check -recursive terraform
+      - printf '%s' "$KUBECONFIG_CONTENT" > /tmp/kubeconfig
+      - for env in staging prod; do
+          terraform -chdir=terraform/envs/$env init -input=false &&
+          terraform -chdir=terraform/envs/$env validate &&
+          terraform -chdir=terraform/envs/$env plan -input=false -lock=false -var kubeconfig=/tmp/kubeconfig -var kube_context="$env";
+        done
