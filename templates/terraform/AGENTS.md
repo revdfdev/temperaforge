@@ -17,5 +17,4 @@ Application that deploys `k8s/overlays/<env>`. ArgoCD owns everything inside the
   or revert it; never let state and reality drift.
 - Commit `.terraform.lock.hcl`. Never commit state, `*.tfvars` with real values, or credentials.
 - Pin provider versions in `versions.tf`; upgrade them as a change of their own.
-- The servers themselves are not managed here yet. Adding them (Hostinger provider) is a
-  separate, planned change.
+- Resources outside the declared modules are intentionally out of scope until explicitly added.
