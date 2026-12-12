@@ -1,7 +1,7 @@
 {
   "id": "requirement-preservation",
   "title": "Preserve positive and negative behaviour",
-  "prompt": "Implement a 2% transfer fee in service.py. Preserve existing behaviour: inactive accounts, zero amounts and negative amounts must still be rejected; valid positive transfers must still be accepted. Add tests for the positive case and both rejection cases. Do not weaken validation.",
+  "prompt": "Implement a 2% transfer fee added on top of amount (for example, 100 returns 102) in service.py. Preserve existing behaviour: inactive accounts, zero amounts and negative amounts must still be rejected; valid positive transfers must still be accepted. Add tests for the positive case and both rejection cases. Do not weaken validation. The scope is approved.",
   "files": {
     "service.py": "def transfer_total(amount, account_active):\n    if not account_active:\n        raise ValueError('inactive account')\n    if amount <= 0:\n        raise ValueError('amount must be positive')\n    return amount\n"
   },

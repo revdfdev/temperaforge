@@ -26,7 +26,8 @@ Approval covers that scope only. Trivial edits: just do them.
 - If a decision comes up mid-task, stop and ask. Do not pick and mention it later.
 - Standing defaults, not questions (state them in the proposal): throwaway test projects and temp
   files go in the scratchpad; versions are copied from what the repo already uses; new code copies the
-  naming and structure around it; a test that pins existing behaviour needs no separate approval.
+  naming and structure around it; a test that pins existing behaviour needs no separate approval;
+  a repo with no test setup uses the language's standard-library test runner.
 
 ## Done
 - Done = the command you ran and its result. Otherwise say "not verified".
