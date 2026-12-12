@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Add or refresh TemperaForge boundary checks in an existing repository.
+# Usage: template-sync <repo> <go|flutter|react|rust> [--adopt] [--apply]
+set -euo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"; T="${TEMPERAFORGE_TEMPLATES:-$ROOT/templates}"
+die(){ echo "template-sync: $*" >&2; exit 1; }
+repo="${1:-}"; stack="${2:-}"; shift 2 2>/dev/null || die "usage: template-sync <repo> <stack> [--adopt] [--apply]"
+adopt=0; apply=0
+for a in "$@"; do case "$a" in --adopt) adopt=1;; --apply) apply=1;; *) die "unknown option $a";; esac; done
+[ -d "$repo" ] || die "repository directory not found"; repo="$(cd "$repo" && pwd)"
+case "$stack" in go) managed=scripts/check-layers.sh;; flutter) managed=scripts/check-imports.sh;; react) managed=eslint.boundaries.js;; rust) managed=scripts/check-deps.sh;; *) die "unsupported stack: $stack";; esac
+say(){ echo "$1"; }; do_(){ [ "$apply" = 1 ] && "$@" || true; }
+if [ "$adopt" = 1 ]; then
+ if [ ! -e "$repo/AGENTS.md" ]; then say "add AGENTS.md"; do_ cp "$T/common/AGENTS.md" "$repo/AGENTS.md"; else say "keep existing AGENTS.md"; fi
+ if [ ! -e "$repo/CLAUDE.md" ]; then say "add CLAUDE.md"; do_ cp "$T/common/CLAUDE.md" "$repo/CLAUDE.md"; fi
+ for f in "$T"/common/.agents/README.md "$T"/common/.agents/memory.md "$T"/common/.agents/trackers/TEMPLATE.md; do rel="${f#"$T/common/"}"; if [ ! -e "$repo/$rel" ]; then say "add $rel"; do_ mkdir -p "$(dirname "$repo/$rel")"; do_ cp "$f" "$repo/$rel"; fi; done
+fi
+src="$T/$stack/$managed"; dst="$repo/$managed"
+[ -f "$src" ] || die "template file missing: $src"
+if [ -f "$dst" ] && ! cmp -s "$src" "$dst"; then diff -u "$dst" "$src" || true; say "update $managed (review diff above)"; elif [ ! -f "$dst" ]; then say "add $managed"; else say "$managed already matches"; fi
+if [ "$apply" = 1 ]; then mkdir -p "$(dirname "$dst")"; cp "$src" "$dst"; chmod +x "$dst"; fi
+if [ "$apply" = 1 ]; then echo "Applied. Review with git diff."; else echo "Dry run only. Add --apply to write changes."; fi
