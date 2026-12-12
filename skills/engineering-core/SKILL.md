@@ -22,3 +22,4 @@ Never weaken tests, validation, permissions or contracts to make a change pass. 
 ## Review boundary and evidence
 Code review is read-only. Report exact commands and results; mark anything not run "not verified"; state gaps, assumptions and untested areas.
 Never call code, config or a service unused, dead, safe to remove, or the cause (or not the cause) of a problem until live evidence shows it: callers, the deployments and configs that point at it, logs, metrics, a real request. A repo search alone is not proof. When the user's setup is unknown, ask instead of assuming.
+Before running any mutating command (scripts, migrations, deploys, or linkers), verify the actual target environment and state (host, DB, cluster, file/symlink state) rather than assuming it from memory or docs.

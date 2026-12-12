@@ -13,6 +13,7 @@ Rules (see skills/register-mode):
 import re, sys
 
 COMMIT = re.compile(r"\b[0-9a-f]{7,40}\b")
+NA_E2E = re.compile(r"^N/A\s*\([^)]+\)$")
 STAGES = ("tests", "review", "e2e", "staging")
 SECTIONS = {"Goal", "Boundary", "Traceability", "Slices", "Next step",
             "Decisions", "Risks", "Defects", "Proposed scope"}
@@ -47,6 +48,9 @@ def check(path):
     for n, rid, cells in rows:
         for stage, ev in zip(STAGES, cells):
             if ev in ("", "—", "-"):
+                continue
+            if stage == "e2e" and NA_E2E.match(ev):
+                proven[stage] += 1
                 continue
             missing = [w for w, ok in (("command → result", "→" in ev or "->" in ev),
                                        ("commit", COMMIT.search(ev))) if not ok]

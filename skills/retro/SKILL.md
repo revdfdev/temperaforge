@@ -25,6 +25,7 @@ A lesson is something that should change how a future session works: a correctio
 For each one, tell the user:
 - **Lesson:** one line.
 - **Why keep it:** what goes wrong next time without it. If it is a one-off or already recorded, say so and recommend dropping it.
+- **Check similar cases:** before proposing a fix to one skill, template, or script, check sibling files for the same pattern so the fix is consistent.
 - **Where (recommended):** one of the destinations below, with the exact file.
 
 | Destination | Fits when |
