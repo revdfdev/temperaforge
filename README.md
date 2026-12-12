@@ -25,12 +25,16 @@ TemperaForge makes those expectations explicit and reusable across repositories 
 
 | Capability | What it does |
 |---|---|
+| **Shared operating rules** | Human approval, scope discipline, behaviour preservation, risk-based engineering and evidence-based verification in [AGENTS.md](AGENTS.md). |
 | **Self Mode** | The agent analyses, investigates and reviews; the developer writes the code. |
 | **AI Mode** | The agent designs and implements approved work, then verifies and reports it. |
 | **Quality Mode** | An independent quality overlay for requirements traceability, behaviour preservation and evidence. |
-| **31 reusable skills** | Engineering, security, UX, QA, research, planning, continuity, cleanup and communication workflows. |
+| **31 reusable skills** | The complete reusable skill set from the source collection, including engineering, security, UX, QA, research, planning, continuity, cleanup, mentoring and communication. See the [full skills catalogue](skills/README.md). |
+| **Language references** | Go, Rust, React, Flutter, Kotlin and Android guidance under [skills/language/references](skills/language/references/). |
 | **Quality reports** | A small validator checks report structure and whether the declared outcome matches its evidence states. |
 | **Agent evaluation** | A repeatable harness compares agent behaviour across baseline, Self, AI and AI + Quality conditions. |
+
+The 31 skills are: `attack-surface-analysis`, `ai-mode`, `bug-triage`, `code-quality`, `code-review`, `deep-research`, `e2e`, `edge-cases`, `engineering-core`, `executive-email`, `executive-whatsapp`, `grill-me`, `grilling`, `handoff`, `language`, `mentor`, `qa-audit`, `quality-mode`, `read-handoff`, `register-mode`, `requirements-analysis`, `retro`, `security-review`, `self-mode`, `tdd`, `threat-model`, `unslop-code`, `unslop-commit`, `unslop-ui`, `ux-audit` and `ux-guard`.
 
 Modes are per-repository Git configuration, not committed project settings:
 
@@ -54,7 +58,7 @@ The framework does not change modes on its own. The active agent must load the r
 
 ## Quick start
 
-TemperaForge is currently distributed as instruction and skill files. Integration and installation are intentionally explicit; no installer silently changes an agent's global configuration.
+TemperaForge is currently distributed as instruction and skill files plus small Python tools. Integration and installation are intentionally explicit; no installer silently changes an agent's global configuration.
 
 ```sh
 git clone https://github.com/revdfdev/temperaforge.git
@@ -67,7 +71,7 @@ cd temperaforge
 4. Start with Self Mode or AI Mode, then enable Quality Mode independently when useful.
 5. Keep project facts, commands, architecture and domain rules in each project's own `AGENTS.md`, not in the shared framework.
 
-Browse the complete [skills catalogue](skills/README.md) or see [the installation guide](docs/installation.md) for integration notes. Agent-specific behaviour varies; do not assume that every tool discovers the same files automatically.
+Browse the [skills catalogue](skills/README.md) or see the [installation guide](docs/installation.md) for integration notes. Agent-specific behaviour varies; do not assume that every tool discovers the same files automatically.
 
 ## Evaluation, not promises
 
@@ -91,6 +95,20 @@ python3 bin/agent-eval prepare approval-gate --condition baseline --agent "Agent
 
 Read [evals/README.md](evals/README.md) before running a comparison.
 
+## What this public extraction does not include
+
+The private source repository is a complete personal development-machine setup, not just a portable framework. The public repository is a curated extraction, not a mirror. The following source components are not included here:
+
+- **Machine integration:** the `link.sh` symlink installer, global tool configuration, Claude Parallel Accounts linking and generated Antigravity configuration.
+- **Hooks and timers:** global Git hooks, Claude Code lifecycle/edit hooks and the project-specific systemd timer.
+- **MCP services:** private MCP server registrations, server implementations, credentials and message history. The email and WhatsApp skills here describe workflows only; they do not include transport services.
+- **Project workspaces:** private project-specific instructions, READMEs, trackers, handoffs, retros, deployment details and environment knowledge.
+- **Backups:** private access material, environment files, certificates and other credentials.
+- **Project scaffolding:** the source has common and stack-specific project templates, GitOps and Terraform templates, and `new-project` / `template-sync` commands. Those templates and commands have **not** been ported into this public repository.
+- **Private decision history:** the source's personal change log and machine-specific handoff notes.
+
+These omissions are deliberate boundaries for this release, not claims that the source setup lacks those capabilities. In particular, TemperaForge does not currently provide a project generator, template-adoption tool, global installer, automatic skill linker, Git/Claude hook system or MCP server manager.
+
 ## Design principles
 
 - **Human authority:** the developer owns product decisions, scope and approval.
@@ -105,7 +123,7 @@ Read [evals/README.md](evals/README.md) before running a comparison.
 
 ```text
 AGENTS.md                 Shared operating rules
-skills/                   Reusable engineering workflows
+skills/                   31 reusable workflows and language references
 bin/                      Quality report and evaluation tools
 evals/                    Evaluation scenarios and guidance
 tests/                    Tests for the Python tools
@@ -114,9 +132,9 @@ docs/                     Installation and contribution guidance
 
 ## Status
 
-TemperaForge is an early, practical extraction from a working private engineering setup. The core practices have been used with more than one coding agent, but this public distribution is being separated and validated independently. Compatibility, installation ergonomics and evaluation coverage will improve through real use and contributions.
+TemperaForge is an early, practical extraction from a working private engineering setup. The reusable skills have been carried over as a complete collection, but the wider source setup has not been mirrored. This public distribution is being separated and validated independently. Compatibility, installation ergonomics and evaluation coverage will improve through real use and contributions.
 
-See [the roadmap](ROADMAP.md) and [contributing guide](CONTRIBUTING.md).
+See the [roadmap](ROADMAP.md) and [contributing guide](CONTRIBUTING.md).
 
 ## License
 
