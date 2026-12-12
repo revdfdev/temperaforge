@@ -69,3 +69,7 @@ bin/workspace-link /path/to/external-workspace /path/to/project --dry-run
 For Claude Code, use `.claude/skills` instead of `.agents/skills`.
 
 See [workspace linking](workspaces.md), [MCP integration](mcp-integration.md) and the [template catalogue](../templates/README.md).
+
+## Optional MCP registrations
+
+MCP server commands and paths are machine-specific, so no private server configuration is included. Copy `mcp/servers.example.json` to the ignored `mcp/servers.local.json` and add servers you installed. Each entry maps a server name to a command array for Claude Code or Antigravity. Preview with `./link.sh --dry-run`, then run `./link.sh`. Existing server names are not overwritten. The installer does not remove MCP registrations during uninstall; remove them from the relevant agent settings yourself if desired. Do not put credentials in the local file.
