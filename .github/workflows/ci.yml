@@ -22,9 +22,7 @@ jobs:
         run: python3 -m py_compile bin/quality-check bin/agent-eval bin/register-check
       - name: Shell syntax
         run: |
-          find bin git-hooks claude-hooks templates -type f \\
-            \( -name '*.sh' -o -path '*/.githooks/*' -o -name gradlew \) -print0 |
-            xargs -0 -r -n1 bash -n
+          find bin git-hooks claude-hooks templates -type f \( -name '*.sh' -o -path '*/.githooks/*' -o -name gradlew \) -print0 | xargs -0 -r -n1 bash -n
       - name: Validate JSON
         run: python3 -m json.tool claude-hooks/hooks.json >/dev/null
       - name: Enforce public repository boundary
