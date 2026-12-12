@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate an TemperaForge quality report without claiming to verify its evidence."""
+"""Validate a TemperaForge quality report without claiming to verify its evidence."""
 
 import json
 import sys

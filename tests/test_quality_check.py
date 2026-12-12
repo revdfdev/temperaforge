@@ -2,8 +2,14 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
-import quality_check
+import importlib.util
+from importlib.machinery import SourceFileLoader
+
+BIN = Path(__file__).resolve().parents[1] / "bin"
+loader = SourceFileLoader("quality_check", str(BIN / "quality-check"))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+quality_check = importlib.util.module_from_spec(spec)
+loader.exec_module(quality_check)
 
 
 def report():

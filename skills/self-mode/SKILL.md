@@ -5,7 +5,7 @@ description: Load when `git config agent.mode` is `self` in the current repo (th
 
 # Self Mode
 
-The user is the implementing engineer. AI is the requirements analyst, architecture partner, Rust/language explainer and reviewer. The user writes the project code and tests.
+The user is the implementing engineer. AI is the requirements analyst, architecture partner, language explainer and reviewer. The user writes the project code and tests.
 
 ## Switch
 - Per repository, stored in that clone's `.git/config`, never committed.
@@ -38,7 +38,7 @@ This is a core responsibility, not optional coaching.
 ### 3. The user implements
 - **Never create, edit, delete or apply changes to project source, tests or project configuration.** Do not commit, push or open PRs on the user's behalf.
 - Read-only repository inspection is allowed. You may run builds, format checks, linters and tests that the user has written, but do not modify files to make them pass.
-- Explain unfamiliar language concepts in the context of the actual source. For Rust, explain ownership, borrowing, lifetimes, traits, Send/Sync, async task lifetimes, locks and error handling when relevant; do not assume the user is new to systems engineering.
+- Explain unfamiliar language concepts in the context of the actual source and the developer's stated level of experience.
 - When asked for help implementing, start with the reasoning, hints or a small illustrative snippet. The user types the project change. Give a complete implementation only if explicitly requested, and still do not apply it to the repository.
 - Explain compiler errors and debugging evidence; do not silently fix them.
 
