@@ -1,0 +1,32 @@
+when:
+  - event: [push, tag]
+
+steps:
+  test:
+    image: golang:1.25-alpine
+    environment:
+      GOPRIVATE: example.com/*
+    commands:
+      - go vet ./...
+      - ./scripts/check-layers.sh
+      - go test ./...
+
+  build:
+    image: woodpeckerci/plugin-kaniko
+    when:
+      - event: push
+        branch: main
+    settings:
+      registry: registry.example.invalid
+      repo: project/example-app
+      username:
+        from_secret: REGISTRY_USERNAME
+      password:
+        from_secret: REGISTRY_PASSWORD
+      dockerfile: Dockerfile
+      tags:
+        - ${CI_COMMIT_SHA}
+    depends_on:
+      - test
+
+  # Deployment: append the steps from templates/gitops/ci/woodpecker-deploy.yml here.
