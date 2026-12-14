@@ -142,6 +142,7 @@ workspace-link <workspace-dir> <project-dir>       # link shared AGENTS.md, CLAU
 
 - Preview: `./link.sh --dry-run` · Verify: `./link.sh --check`
 - Undo: remove the printed symlinks, run `git config --global --unset core.hooksPath`, and remove the two hook entries and the `Skill(code-review)` deny rule from `~/.claude/settings.json`.
+- Why the deny rule: our `code-review` skill only runs when you type `/code-review`; the agent can't start it on its own. So when another skill (such as `register-mode`) asked the agent for a review, Claude Code ran its own built-in `/code-review` instead. That one has no findings register and no round limit, and it starts each run with a fresh scope, so it kept finding new issues and never finished. The deny rule stops the agent from calling it. Typing `/code-review` yourself still runs this repo's skill.
 
 </details>
 
