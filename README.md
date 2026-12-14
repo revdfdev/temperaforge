@@ -137,10 +137,11 @@ workspace-link <workspace-dir> <project-dir>       # link shared AGENTS.md, CLAU
 | **Git hooks** | `git config --global core.hooksPath ~/temperaforge/git-hooks` |
 | **Commands** | `bin/*` linked into `~/.local/bin` |
 | **Claude hooks** | `claude-hooks/hooks.json` entries merged into `~/.claude/settings.json` |
+| **Claude permissions** | `claude-hooks/permissions.json` deny rules added to `~/.claude/settings.json` (keeps agents off Claude Code's built-in `/code-review`) |
 | **MCP (optional)** | Reads `mcp/servers.json` if you create one (`@HOME@` expands to `$HOME`, git-ignored) |
 
 - Preview: `./link.sh --dry-run` · Verify: `./link.sh --check`
-- Undo: remove the printed symlinks, run `git config --global --unset core.hooksPath`, and remove the two hook entries from `~/.claude/settings.json`.
+- Undo: remove the printed symlinks, run `git config --global --unset core.hooksPath`, and remove the two hook entries and the `Skill(code-review)` deny rule from `~/.claude/settings.json`.
 
 </details>
 

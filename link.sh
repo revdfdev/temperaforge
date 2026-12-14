@@ -148,4 +148,20 @@ if changed and not dry:
         json.dump(cur, f, indent=2); f.write("\n")
 PY
 
+# Claude Code permissions (claude-hooks/permissions.json): add missing deny rules to ~/.claude/settings.json, keep the rest
+python3 - "$REPO" "$HOME/.claude/settings.json" "$DRY" <<'PY'
+import json, os, sys
+repo, path, dry = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+want = json.load(open(os.path.join(repo, "claude-hooks/permissions.json")))
+cur = json.load(open(path)) if os.path.exists(path) and os.path.getsize(path) else {}
+deny = cur.setdefault("permissions", {}).setdefault("deny", [])
+missing = [rule for rule in want["deny"] if rule not in deny]
+for rule in want["deny"]:
+    print(f"{'would: add' if dry and rule in missing else 'added:' if rule in missing else 'ok:   '} claude deny {rule}")
+if missing and not dry:
+    deny.extend(missing)
+    with open(path, "w") as f:
+        json.dump(cur, f, indent=2); f.write("\n")
+PY
+
 echo "done$([ $DRY = 1 ] && echo ' (dry run)')"
