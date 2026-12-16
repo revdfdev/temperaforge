@@ -3,3 +3,6 @@ evals/runs/
 evals/results/
 # Your own MCP servers; see README.
 mcp/servers.json
+
+__pycache__/
+.gradle/
