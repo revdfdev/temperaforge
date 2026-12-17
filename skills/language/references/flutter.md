@@ -34,3 +34,4 @@ A repo's `AGENTS.md` holds that project's facts, never a different pattern.
 
 ## Done
 - `flutter analyze`, `scripts/check-imports.sh` and the relevant `flutter test` suites pass.
+- Run `dart format` only on files already formatted at HEAD (check with `dart format --output=none --set-exit-if-changed`); on others it rewrites the whole file.

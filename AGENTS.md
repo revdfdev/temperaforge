@@ -5,8 +5,8 @@ Small on purpose. Project rules live in each repo's AGENTS.md. Before adding a l
 - Read the code before changing it. State assumptions; if a request has two readings, ask.
 - Treat user examples as context, not fixed specs; ask before designing prescriptive rules/UI.
 - Minimum code for the request. No speculative features, abstractions or config.
-- Touch only what the task needs. Unrelated issues and optional side tasks go on a "to do later"
-  list given at the end of the session or in the handoff; don't fix them or ask about them mid-task.
+- Touch only what the task needs. Unrelated issues, review nits and side tasks: list them and ask
+  about each one; never set one aside, defer or skip it without the user's yes.
 - Follow the repo's existing patterns and helpers before inventing new ones.
 - Stack patterns come from temperaforge's `language` skill; a repo's AGENTS.md holds only that project's facts.
 - Skills: load `quality-mode` independently when `git config agent.quality` is `on`. Load `mentor` first when `git config agent.mentor` is `on`; otherwise load `self-mode` or `ai-mode` when `git config agent.mode` is `self` or `ai`. Before code load `code-quality`, `edge-cases`, `language`; behaviour: `tdd`; UI: `ux-guard`; E2E only when asked. Each brings `engineering-core`.
@@ -36,7 +36,8 @@ Approval covers that scope only. Trivial edits: just do them.
 ## Git and safety
 - Work and commit on main; no branches. No co-author trailers.
 - Push, tag, or publish only when asked at that moment.
-- Never touch uncommitted changes you didn't make; other agents share these repos.
+- Never touch uncommitted changes you didn't make; other agents share these repos. Exception: never leave
+  documents in `.agents/` (registers, retros, handoffs) uncommitted; commit them, whoever wrote them.
 - Persisted data or live environments: dry-run, show the diff, wait for "apply".
 - Never print a value that can hold a secret (URLs, env, configmaps, logs) unredacted; redact in the command itself and show key names or hashes only.
 - Write commit messages as a teammate would: a short subject in plain words saying what changed,

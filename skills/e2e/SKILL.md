@@ -21,7 +21,7 @@ Follow `engineering-core` (load it if not loaded). E2E proves a real user comple
 ## 3. Write and run
 - Drive the real UI and services. API/DB calls only for setup and independent checks, never to skip the step under test.
 - Each test creates unique, identifiable data, never depends on order or another test's data, and cleans up only what it owns.
-- Before asserting on an API response's shape (field names, empty vs absent, number vs string, time offsets), fetch one real response and read it; never assert a guessed shape.
+- Before asserting on an API response's shape (field names, empty vs absent, number vs string, time offsets), fetch one real response and read it; never assert a guessed shape. Likewise read the page's aria snapshot before writing a locator, and the live records before asserting on data.
 - Assert the exact entity, fields, test ids, API response and persisted values. No loose page text, element-exists-only checks, fixed waits or brittle/positional selectors. A success toast is not proof of saving: verify after refresh (a settings form: reopen it and assert every saved field), and re-login where relevant; failures leave no partial or duplicate data.
 - Narrowest test first, then the feature suite, then related regression.
 

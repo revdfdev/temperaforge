@@ -35,6 +35,7 @@ An audit is what you ran, not what you read. Reading finds suspects; a command, 
 
 ## 5. Report from the file
 **Summary last, only from proven rows, with counts of ok / defect / not verified.**
+- Before writing a defect, check the repo and workspace AGENTS.md for a rule that makes the behaviour by design (e.g. authorization is frontend-only); if one does, the row is ok (by design) with that line cited.
 - Defect: severity (P0 data loss, wrong result, leak or privilege · P1 broken workflow or contract · P2 scale or UX), proof (command → output), cause `file:line`. With a register, add it under Defects.
 - Suspected: read-only findings, each with the run that would prove it.
 

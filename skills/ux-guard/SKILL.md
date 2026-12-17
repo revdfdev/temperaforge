@@ -1,11 +1,12 @@
 ---
 name: ux-guard
-description: Load before building or changing any web screen, page, form, dialog, table or other UI. Keeps UX and design in view during development: copy the closest existing pattern, handle every state, keep forms and feedback clear, and self-check before calling the screen done. For a whole-app audit use ux-audit instead.
+description: Load before building or changing any web screen, page, form, dialog, table or other UI. Keeps UX and design in view during development: copy the closest existing pattern, handle every state, keep forms and feedback clear, and self-check before calling the screen done. For a whole-app audit use ux-audit instead. Not for landing, marketing or brand pages (landing-page).
 ---
 
 # UX guard
 
 Build the screen the user will use, not the one the code makes easy. Project page standards in the repo's AGENTS.md win.
+Landing, marketing and brand pages use `landing-page` instead; this skill covers app screens, forms, tables and dashboards.
 
 ## Before
 - Name the screen's main task and its users in one line.
