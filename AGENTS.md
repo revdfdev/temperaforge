@@ -35,7 +35,8 @@ Approval covers that scope only. Trivial edits: just do them.
 
 ## Git and safety
 - Work and commit on main; no branches. No co-author trailers.
-- Push, tag, or publish only when asked at that moment.
+- Push, tag, or publish only when asked at that moment. Right before a push, list `origin/main..HEAD`;
+  a commit there that isn't yours means ask first.
 - Never touch uncommitted changes you didn't make; other agents share these repos. Exception: never leave
   documents in `.agents/` (registers, retros, handoffs) uncommitted; commit them, whoever wrote them.
 - Persisted data or live environments: dry-run, show the diff, wait for "apply".
