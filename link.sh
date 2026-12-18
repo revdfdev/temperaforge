@@ -153,7 +153,7 @@ else:
     if not dry: save(managed, want)
 linked = os.path.islink(etc) and os.readlink(etc) == managed
 if linked: print(f"ok:    {etc}")
-else: print(f"SKIP:  {etc} does not link to {managed}; run: sudo mkdir -p /etc/claude-code && sudo ln -sfn {managed} {etc}", file=sys.stderr)
+else: print(f"SKIP:  {etc} does not link to {managed}, so Claude sessions in window copies run without hooks; ask the user to run: sudo mkdir -p /etc/claude-code && sudo ln -sfn {managed} {etc}", file=sys.stderr)
 
 user = json.load(open(user_path)) if os.path.exists(user_path) and os.path.getsize(user_path) else {}
 changed = False
