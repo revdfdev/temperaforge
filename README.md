@@ -136,12 +136,11 @@ workspace-link <workspace-dir> <project-dir>       # link shared AGENTS.md, CLAU
 | **Skills** | Each `skills/<name>` linked into every installed agent; removed skills pruned |
 | **Git hooks** | `git config --global core.hooksPath ~/temperaforge/git-hooks` |
 | **Commands** | `bin/*` linked into `~/.local/bin` |
-| **Claude hooks** | `claude-hooks/hooks.json` entries merged into `~/.claude/settings.json` |
-| **Claude permissions** | `claude-hooks/permissions.json` deny rules added to `~/.claude/settings.json` (keeps agents off Claude Code's built-in `/code-review`) |
+| **Claude hooks and permissions** | `claude-hooks/hooks.json` and the `permissions.json` deny rules (which keep agents off Claude Code's built-in `/code-review`) written to `~/.config/temperaforge/claude-managed-settings.json`, which `/etc/claude-code/managed-settings.json` links to (one `sudo` command that link.sh prints) so every Claude config folder gets them, parallel-account copies included; until then also `~/.claude/settings.json` |
 | **MCP (optional)** | Reads `mcp/servers.json` if you create one (`@HOME@` expands to `$HOME`, git-ignored) |
 
 - Preview: `./link.sh --dry-run` · Verify: `./link.sh --check`
-- Undo: remove the printed symlinks, run `git config --global --unset core.hooksPath`, and remove the two hook entries and the `Skill(code-review)` deny rule from `~/.claude/settings.json`.
+- Undo: remove the printed symlinks, run `git config --global --unset core.hooksPath`, remove `/etc/claude-code/managed-settings.json`, and remove the temperaforge hook entries and the `Skill(code-review)` deny rule from `~/.claude/settings.json` if they are there.
 - Why the deny rule: our `code-review` skill only runs when you type `/code-review`; the agent can't start it on its own. So when another skill (such as `register-mode`) asked the agent for a review, Claude Code ran its own built-in `/code-review` instead. That one has no findings register and no round limit, and it starts each run with a fresh scope, so it kept finding new issues and never finished. The deny rule stops the agent from calling it. Typing `/code-review` yourself still runs this repo's skill.
 
 </details>

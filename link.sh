@@ -70,6 +70,9 @@ cur_hooks="$(git config --global core.hooksPath || true)"
 if [ "$cur_hooks" = "$REPO/git-hooks" ]; then echo "ok:    git core.hooksPath"
 elif [ -n "$cur_hooks" ]; then echo "SKIP:  git core.hooksPath is already $cur_hooks" >&2
 else run git config --global core.hooksPath "$REPO/git-hooks"; echo "set:   git core.hooksPath -> $REPO/git-hooks"; fi
+# This repo commits on main (registers, handoffs; post-commit re-links); every other repo works on branches.
+if [ "$(git -C "$REPO" config --bool agent.main-ok || true)" = true ]; then echo "ok:    agent.main-ok in $REPO"
+else run git -C "$REPO" config agent.main-ok true; echo "set:   agent.main-ok in $REPO"; fi
 
 # Stack patterns moved to skills/language (2026-12-03); remove the old rule links.
 for l in "$HOME"/.claude/rules/*; do
@@ -125,43 +128,61 @@ for g in gemini_homes:
             json.dump(cur, f, indent=2); f.write("\n")
 PY
 
-# Claude Code hooks (claude-hooks/hooks.json): add missing ones to ~/.claude/settings.json, keep the rest
-python3 - "$REPO" "$HOME/.claude/settings.json" "$DRY" <<'PY'
+# Claude Code hooks and deny rules (claude-hooks/hooks.json, permissions.json). They go in a managed-settings
+# file that /etc/claude-code/managed-settings.json links to, so every config folder gets them: ~/.claude, the
+# Claude Parallel Accounts stores and window copies, which make their own folders without settings.json.
+# Until that link exists (one sudo command, printed below) they also go in ~/.claude/settings.json.
+python3 - "$REPO" "$HOME/.claude/settings.json" "${XDG_CONFIG_HOME:-$HOME/.config}/temperaforge/claude-managed-settings.json" "$DRY" <<'PY'
 import json, os, sys
-repo, path, dry = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
-want = json.loads(open(os.path.join(repo, "claude-hooks/hooks.json")).read().replace("{repo}", repo))
-cur = json.load(open(path)) if os.path.exists(path) and os.path.getsize(path) else {}
-hooks = cur.setdefault("hooks", {})
-changed = False
-for event, groups in want.items():
-    have = hooks.setdefault(event, [])
-    known = {h.get("command") for g in have for h in g.get("hooks", [])}
-    for group in groups:
-        cmd = group["hooks"][0]["command"]
-        if cmd in known:
-            print(f"ok:    claude hook {event} {os.path.basename(cmd)}")
-        else:
-            print(f"{'would: add' if dry else 'added:'} claude hook {event} {os.path.basename(cmd)}")
-            have.append(group); changed = True
-if changed and not dry:
-    with open(path, "w") as f:
-        json.dump(cur, f, indent=2); f.write("\n")
-PY
+repo, user_path, managed, dry = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+etc = "/etc/claude-code/managed-settings.json"
+hooks = json.loads(open(os.path.join(repo, "claude-hooks/hooks.json")).read().replace("{repo}", repo))
+deny = json.load(open(os.path.join(repo, "claude-hooks/permissions.json")))["deny"]
+want = {"hooks": hooks, "permissions": {"deny": deny}}
+ours = {os.path.basename(h["command"]) for groups in hooks.values() for g in groups for h in g["hooks"]}
 
-# Claude Code permissions (claude-hooks/permissions.json): add missing deny rules to ~/.claude/settings.json, keep the rest
-python3 - "$REPO" "$HOME/.claude/settings.json" "$DRY" <<'PY'
-import json, os, sys
-repo, path, dry = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
-want = json.load(open(os.path.join(repo, "claude-hooks/permissions.json")))
-cur = json.load(open(path)) if os.path.exists(path) and os.path.getsize(path) else {}
-deny = cur.setdefault("permissions", {}).setdefault("deny", [])
-missing = [rule for rule in want["deny"] if rule not in deny]
-for rule in want["deny"]:
-    print(f"{'would: add' if dry and rule in missing else 'added:' if rule in missing else 'ok:   '} claude deny {rule}")
-if missing and not dry:
-    deny.extend(missing)
+def save(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
-        json.dump(cur, f, indent=2); f.write("\n")
+        json.dump(data, f, indent=2); f.write("\n")
+
+cur = json.load(open(managed)) if os.path.exists(managed) else None
+if cur == want: print(f"ok:    {managed}")
+else:
+    print(f"{'would: write' if dry else 'write:'} {managed}")
+    if not dry: save(managed, want)
+linked = os.path.islink(etc) and os.readlink(etc) == managed
+if linked: print(f"ok:    {etc}")
+else: print(f"SKIP:  {etc} does not link to {managed}; run: sudo mkdir -p /etc/claude-code && sudo ln -sfn {managed} {etc}", file=sys.stderr)
+
+user = json.load(open(user_path)) if os.path.exists(user_path) and os.path.getsize(user_path) else {}
+changed = False
+for event, groups in list(user.get("hooks", {}).items()):
+    keep = []
+    for g in groups:
+        cmds = [h.get("command", "") for h in g.get("hooks", [])]
+        mine = any(os.path.basename(c) in ours and os.path.basename(os.path.dirname(c)) == "claude-hooks" for c in cmds)
+        if mine and (linked or not all(c.startswith(repo + "/") for c in cmds)):
+            print(f"{'would: remove' if dry else 'removed:'} claude hook {event} {' '.join(cmds)} from {user_path}"); changed = True
+        else: keep.append(g)
+    user["hooks"][event] = keep
+if linked:
+    rules = user.get("permissions", {}).get("deny", [])
+    for r in [r for r in rules if r in deny]:
+        print(f"{'would: remove' if dry else 'removed:'} claude deny {r} from {user_path} (managed)"); rules.remove(r); changed = True
+else:
+    for event, groups in hooks.items():
+        have = user.setdefault("hooks", {}).setdefault(event, [])
+        known = {h.get("command") for g in have for h in g.get("hooks", [])}
+        for g in groups:
+            if g["hooks"][0]["command"] not in known:
+                print(f"{'would: add' if dry else 'added:'} claude hook {event} {os.path.basename(g['hooks'][0]['command'])}"); have.append(g); changed = True
+    rules = user.setdefault("permissions", {}).setdefault("deny", [])
+    for r in deny:
+        if r not in rules:
+            print(f"{'would: add' if dry else 'added:'} claude deny {r}"); rules.append(r); changed = True
+for event in [e for e, g in user.get("hooks", {}).items() if not g]: del user["hooks"][event]
+if changed and not dry: save(user_path, user)
 PY
 
 echo "done$([ $DRY = 1 ] && echo ' (dry run)')"

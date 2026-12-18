@@ -18,6 +18,15 @@
           "command": "{repo}/claude-hooks/require-skills"
         }
       ]
+    },
+    {
+      "matcher": "Bash",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "{repo}/claude-hooks/git-guard"
+        }
+      ]
     }
   ]
 }

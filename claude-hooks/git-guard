@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""PreToolUse on Bash: work goes on a branch, one agent per repo (AGENTS.md, Git and safety).
+
+git-hooks/pre-commit says the same, but most project repos set their own core.hooksPath
+(.githooks, .husky) and skip it; this runs whatever the repo's hooks are. It blocks
+- git commit on main/master, unless the repo sets `git config agent.main-ok true`;
+- git commit on another branch than the one .git/agent.lock claims;
+- checkout, switch, reset --hard, stash, clean and restore while the work tree has uncommitted
+  changes, which may be another agent's (2026-12-18 a switch to main threw such work away).
+  Making a branch (checkout -b, switch -c), stash list/show and restore --staged pass."""
+import json, os, re, shlex, subprocess, sys
+
+event = json.load(sys.stdin)
+command = (event.get("tool_input") or {}).get("command") or ""
+if "git" not in command:
+    sys.exit(0)
+
+
+def git(repo, *args):
+    r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def block(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(2)
+
+
+def check(repo, sub, args):
+    if git(repo, "rev-parse", "--is-inside-work-tree") != "true":
+        return
+    branch = git(repo, "symbolic-ref", "--quiet", "--short", "HEAD")
+    common = git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if sub == "commit":
+        merging = os.path.exists(os.path.join(common, "MERGE_HEAD"))
+        if branch in ("main", "master") and not merging and git(repo, "config", "--bool", "agent.main-ok") != "true":
+            block(f"This is {branch}. Make a branch for the work (git switch -c <name>) and commit there; "
+                  f"it merges to {branch} only when the user says so (AGENTS.md).")
+        try:
+            owner = next((l.split(":", 1)[1].strip() for l in open(os.path.join(common, "agent.lock"))
+                          if l.startswith("branch:")), "")
+        except OSError:
+            owner = ""
+        if owner and branch and owner != branch:
+            block(f"Another agent has this repo on branch {owner} ({common}/agent.lock). Stop and tell the user.")
+        return
+    if sub == "checkout" and ({"-b", "-B", "--orphan"} & set(args)):
+        return
+    if sub == "switch" and ({"-c", "-C", "--create", "--force-create", "--orphan"} & set(args)):
+        return
+    if sub == "stash" and args[:1] and args[0] in ("list", "show"):
+        return
+    if sub == "reset" and "--hard" not in args and "--keep" not in args:
+        return
+    if sub == "restore" and "--staged" in args and "--worktree" not in args and "-W" not in args:
+        return
+    untracked = "all" if sub == "clean" else "no"
+    if git(repo, "status", "--porcelain", f"--untracked-files={untracked}"):
+        block(f"git {sub} here would move or discard uncommitted changes, which may be another agent's "
+              f"(AGENTS.md). Commit your own work on your branch first, or stop and ask the user.")
+
+
+GUARDED = {"commit", "checkout", "switch", "reset", "stash", "clean", "restore"}
+cwd = event.get("cwd") or os.getcwd()
+for segment in re.split(r"&&|\|\||;|\||\n", command):
+    try:
+        words = shlex.split(segment)
+    except ValueError:
+        continue
+    while words and re.match(r"^\w+=", words[0]):
+        words = words[1:]
+    if words[:1] == ["cd"] and len(words) > 1:
+        cwd = os.path.join(cwd, os.path.expanduser(words[1]))
+        continue
+    if words[:1] != ["git"]:
+        continue
+    repo, i = cwd, 1
+    while i < len(words) and words[i].startswith("-"):
+        if words[i] == "-C" and i + 1 < len(words):
+            repo = os.path.join(repo, os.path.expanduser(words[i + 1]))
+            i += 2
+        elif words[i] == "-c" and i + 1 < len(words):
+            i += 2
+        else:
+            i += 1
+    if i < len(words) and words[i] in GUARDED:
+        check(repo, words[i], words[i + 1:])
+sys.exit(0)
