@@ -9,7 +9,7 @@ Small on purpose. Project rules live in each repo's AGENTS.md. Before adding a l
   about each one; never set one aside, defer or skip it without the user's yes.
 - Follow the repo's existing patterns and helpers before inventing new ones.
 - Stack patterns come from temperaforge's `language` skill; a repo's AGENTS.md holds only that project's facts.
-- Skills: load `quality-mode` independently when `git config agent.quality` is `on`. Load `mentor` first when `git config agent.mentor` is `on`; otherwise load `self-mode` or `ai-mode` when `git config agent.mode` is `self` or `ai`. Before code load `code-quality`, `edge-cases`, `language`; behaviour: `tdd`; UI: `ux-guard`; E2E only when asked. Each brings `engineering-core`.
+- Skills: load `business-rules` in every session, before any analysis or change. Load `quality-mode` independently when `git config agent.quality` is `on`. Load `mentor` first when `git config agent.mentor` is `on`; otherwise load `self-mode` or `ai-mode` when `git config agent.mode` is `self` or `ai`. Before code load `code-quality`, `edge-cases`, `language`; behaviour: `tdd`; UI: `ux-guard`; E2E only when asked. Each brings `engineering-core`.
 
 ## Before a non-trivial change (behaviour, data, or more than one file)
 Show, then wait for "go":

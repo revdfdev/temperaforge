@@ -9,7 +9,7 @@ Test the job people do, not the rule the code enforces. A rule can pass every te
 
 ## 1. Look for the evidence first
 **Before asking, find out how the team already does this task.**
-- Facts already saved: the workspace `AGENTS.md` "How the team works", trackers, handoffs, memory. A saved fact is confirmed in one line, not asked again.
+- Facts already saved: `.agents/business-rules.md` (see `business-rules`), trackers, handoffs, memory. A saved fact is confirmed in one line, not asked again.
 - Live data: when records are created, locked, approved and changed compared with the period they belong to (a month locked weeks after it ends means the team works behind the calendar); who did it; how often things are redone.
 - The app: the buttons and flows that exist for this (unlock, recalculate, reopen, bulk, import). A feature that exists is a routine move, not an edge case.
 - What the users wrote: requirement notes, bug reports, examples in their own words.
@@ -21,7 +21,7 @@ Test the job people do, not the rule the code enforces. A rule can pass every te
 - One question at a time, in the user's words. No evidence and no saved fact: ask before writing scenarios or a rule.
 
 ## 3. Save the answer
-**Write each confirmed fact under "How the team works" in the workspace `AGENTS.md` (the repo's `AGENTS.md` when there is no workspace), with the date and who said it.**
+**Write each confirmed fact under "How the team works" in `.agents/business-rules.md` at the workspace root (the repo's when there is no workspace), with the date and who said it.**
 - One line per fact, stated as the team's practice, so the next agent confirms it instead of asking.
 - A fact the user corrects replaces the old line.
 

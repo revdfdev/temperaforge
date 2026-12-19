@@ -11,6 +11,7 @@ One read, one round of questions, one brief, then stop. Every fact has a source.
 **The request, any linked register (in full), the workspace's and repo's AGENTS.md rules, and the code it touches.**
 - Answer what the code can answer yourself; cite it as `file:line`.
 - Never describe code you did not open this session.
+- For each required field, find what the existing logic already works out before proposing a value; never offer a constant or placeholder.
 
 ## 2. One round of decisions (max 5)
 **Ask only what changes the brief and the code cannot answer, as "Decision: X (or Y)" with your recommendation and why.**

@@ -23,4 +23,16 @@ elif [ "$mode" = ai ]; then
 elif [ -n "$mode" ]; then
   echo "Unrecognised agent.mode '$mode'. Valid values are 'self' and 'ai'; unset it with 'git config --unset agent.mode'. No development mode loaded."
 fi
+# Business rules are always on: point the agent at the nearest rules file, or say where the first one goes.
+rules=""; d="$PWD"
+while [ -n "$d" ] && [ "$d" != / ]; do
+  [ -f "$d/.agents/business-rules.md" ] && { rules="$d/.agents/business-rules.md"; break; }
+  [ "$d" = "$HOME" ] && break
+  d="$(dirname "$d")"
+done
+if [ -n "$rules" ]; then
+  echo "Load the business-rules skill now. Business rules file: $rules. Read it before any analysis or change; never change a rule in it without the user's yes."
+else
+  echo "Load the business-rules skill now. No business rules file yet: create .agents/business-rules.md at the workspace root (or this repo's root) with the first rule the user confirms."
+fi
 exit 0
