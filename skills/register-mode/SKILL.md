@@ -21,6 +21,7 @@ The register measures completion, not process. Writing in it is never progress; 
 **Read it in full before acting; live code and git beat it. Disagree? Fix the register first and say so.**
 - New scope → Proposed scope; it waits for "go".
 - A defect → Defects, then fixed through `bug-triage` or parked by the user; never dropped.
+- A design change makes some requirements stale: rewrite or remove them before the next report; never report a stale requirement as a gap.
 - Decisions holds decisions only (decision, why, rejected option); never commit logs or status notes.
 
 ## 4. Prove it

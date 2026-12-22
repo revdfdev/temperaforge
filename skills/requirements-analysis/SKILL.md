@@ -11,6 +11,7 @@ One read, one round of questions, one brief, then stop. Every fact has a source.
 **The request, any linked register (in full), the workspace's and repo's AGENTS.md rules, and the code it touches.**
 - Answer what the code can answer yourself; cite it as `file:line`.
 - Never describe code you did not open this session.
+- Search the history of every repo the request touches for an earlier attempt (`git log --all -S'<setting or field name>'`), and say what it left behind before proposing a design.
 - For each required field, find what the existing logic already works out before proposing a value; never offer a constant or placeholder.
 
 ## 2. One round of decisions (max 5)
