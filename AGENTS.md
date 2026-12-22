@@ -30,7 +30,7 @@ Approval covers that scope only. Trivial edits: just do them.
   a repo with no test setup uses the language's standard-library test runner.
 
 ## Done
-- Done = the command you ran and its result. Otherwise say "not verified".
+- Done = the command you ran, where it ran (local, staging, production), and its result. Otherwise say "not verified".
 - Same approach fails twice: stop and report.
 
 ## Git and safety
