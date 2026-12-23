@@ -34,9 +34,8 @@ Approval covers that scope only. Trivial edits: just do them.
 - Same approach fails twice: stop and report.
 
 ## Git and safety
-- Each piece of work, any size, gets its own branch off main in every repo it touches; commit there and merge to main
-  only when the user says. One agent per repo: claim it in `.git/agent.lock` (branch, agent, task, date) and remove that when done; another agent's lock means stop and tell the user. No co-author trailers.
-- Push, tag, or publish only when asked at that moment. Right before a push, list `origin/<branch>..HEAD`;
+- Work and commit on main; no branches, except for a pull request to someone else's project. No co-author trailers.
+- Push, tag, or publish only when asked at that moment. Right before a push, list `origin/main..HEAD`;
   a commit there that isn't yours means ask first.
 - Never touch uncommitted changes you didn't make; no checkout, switch, reset, stash or clean over them. Exception: never leave
   documents in `.agents/` (registers, retros, handoffs) uncommitted; commit them, whoever wrote them.

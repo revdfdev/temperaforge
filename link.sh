@@ -70,9 +70,6 @@ cur_hooks="$(git config --global core.hooksPath || true)"
 if [ "$cur_hooks" = "$REPO/git-hooks" ]; then echo "ok:    git core.hooksPath"
 elif [ -n "$cur_hooks" ]; then echo "SKIP:  git core.hooksPath is already $cur_hooks" >&2
 else run git config --global core.hooksPath "$REPO/git-hooks"; echo "set:   git core.hooksPath -> $REPO/git-hooks"; fi
-# This repo commits on main (registers, handoffs; post-commit re-links); every other repo works on branches.
-if [ "$(git -C "$REPO" config --bool agent.main-ok || true)" = true ]; then echo "ok:    agent.main-ok in $REPO"
-else run git -C "$REPO" config agent.main-ok true; echo "set:   agent.main-ok in $REPO"; fi
 
 # Stack patterns moved to skills/language (2026-12-03); remove the old rule links.
 for l in "$HOME"/.claude/rules/*; do
