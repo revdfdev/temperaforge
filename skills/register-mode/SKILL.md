@@ -25,6 +25,8 @@ The register measures completion, not process. Writing in it is never progress; 
 - Decisions holds decisions only (decision, why, rejected option); never commit logs or status notes.
 
 ## 4. Prove it
+**After each slice reaches staging, do one real save there and read it back before starting the next slice.** Unit tests cannot see two services sharing a collection.
+
 **A stage cell (Tests, Review, E2E, Staging) counts only with `command → result` run after the last code change, plus the commit.**
 - Review: a code-review run (e.g. `/code-review`) on the commit → result. E2E: `command → result` + commit when E2E is in scope and requested by the user; otherwise `N/A (<reason>)` (e.g. `N/A (not requested)` or `N/A (backend only)`), honoring `e2e`'s rule against running E2E unasked. Staging: the pre-production environment the project deploys to (often called development or staging) → result.
 - Progress is computed, never claimed. An AC is done when all four stages are proven.
