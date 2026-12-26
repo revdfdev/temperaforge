@@ -109,7 +109,7 @@ When Claude hit its 5-hour limit, **Antigravity (Gemini 4 Hydrogen)** picked up 
 </details>
 
 <details>
-<summary><strong>7 CLI tools</strong> — linked into <code>~/.local/bin</code> (click to expand)</summary>
+<summary><strong>8 CLI tools</strong> — linked into <code>~/.local/bin</code> (click to expand)</summary>
 
 ```sh
 new-project <go|flutter|react|rust|android> <dir> [--module M] [--ui compose|views] [--deploy]
@@ -119,6 +119,7 @@ quality-check <report.json>                        # validate quality-mode repor
 agent-eval list|prepare|assess|report              # run & score agent behaviour evals
 workspace setup|pull|status <root> <manifest>      # clone and sync repos from a manifest
 workspace-link <workspace-dir> <project-dir>       # link shared AGENTS.md, CLAUDE.md, .agents/
+heavy <command...>                                 # run tests and builds one at a time, memory-capped (Linux, systemd)
 ```
 
 </details>
