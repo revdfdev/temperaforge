@@ -29,6 +29,7 @@ Observe, don't infer. A cause is a value you saw go wrong, not code that looks w
 **Rule out the two likeliest other explanations with evidence.**
 - Proven = you saw the wrong value and can flip it; otherwise suspected.
 - List other sites with the same pattern. Unrelated bugs: mention, don't fix.
+- Saved copies that go stale: before the first fix, list every action that can make the value wrong (create, edit, remove, reopen, another service or level) and cover them all in one change.
 - Same approach fails twice: stop and report.
 
 ## 5. Prove it, then stop

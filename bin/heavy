@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# heavy <command...>: run a test suite, build, lint or type check one at a time
+# across every session on this machine, outside the editor, with a memory cap.
+# Several sessions testing at once used up the memory, and systemd-oomd killed
+# VS Code with all of them in it.
+set -euo pipefail
+[ $# -gt 0 ] || { echo "usage: heavy <command...>" >&2; exit 2; }
+# Already inside a heavy run: waiting for the lock would never end.
+[ -z "${HEAVY_RUNNING:-}" ] || exec "$@"
+
+lock="${XDG_RUNTIME_DIR:-/tmp}/heavy.lock"
+run=(env HEAVY_RUNNING=1 systemd-run --user --scope --quiet --collect
+  -p MemoryMax=6G -p MemorySwapMax=0 nice -n 10 "$@")
+code=0
+flock --close --nonblock --conflict-exit-code 199 "$lock" "${run[@]}" || code=$?
+if [ "$code" -eq 199 ]; then
+  echo "heavy: another check is running, waiting for it to finish" >&2
+  code=0
+  flock --close "$lock" "${run[@]}" || code=$?
+fi
+[ "$code" -ne 137 ] || echo "heavy: killed, most likely over the 6 GB cap; run a smaller part" >&2
+exit "$code"

@@ -36,3 +36,4 @@ Every candidate finding must survive scrutiny before reaching the user:
 - Report by severity (**P0** critical/auth bypass/crypto break → **P3** minor hardening), each with `file:line`, concrete attack/failure path, impact, and focused fix.
 - List verification commands run (`cargo deny`, `cargo test`, `clippy`, `npm audit`, etc.) and any unverified areas.
 - End with a verdict (**APPROVED**, **APPROVED WITH OBSERVATIONS**, **CHANGES REQUIRED**, or **INCOMPLETE**) and wait for **"go"** before writing any fix.
+- The report ends the job: list the suggested fixes once, then stop. Never offer them one by one in later replies; the user picks which to start.

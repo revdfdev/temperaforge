@@ -32,6 +32,7 @@ Approval covers that scope only. Trivial edits: just do them.
 ## Done
 - Done = the command you ran, where it ran (local, staging, production), and its result. Otherwise say "not verified".
 - Same approach fails twice: stop and report.
+- Run every test suite, build, lint and type check as `heavy <command>`: one at a time across all sessions, outside the editor, memory-capped. Never start one bare.
 
 ## Git and safety
 - Work and commit on main; no branches, except for a pull request to someone else's project. No co-author trailers.

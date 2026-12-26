@@ -12,6 +12,7 @@ Classify each change before choosing verification depth. Scale with impact and u
 - **Trivial:** isolated, reversible, no behaviour or contract impact (formatting, comments, copy). Check the diff and run the relevant checks; no scenario process.
 - **Normal:** ordinary feature, bug fix, refactor or integration change. Relevant scenarios and regression tests.
 - **High-risk:** authentication, authorization, tenant isolation, cryptography, payments/payroll/tax, migrations, data deletion, concurrency, distributed messaging, shared contracts, architecture. Full impact map, the skill's reference catalogue, wider regression.
+- Login or permission change: before any deploy, run every role against every route on the old and new code and compare. Each difference must be one the user approved.
 
 ## Behaviour contract
 For every non-trivial change identify:

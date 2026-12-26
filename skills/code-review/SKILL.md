@@ -44,6 +44,7 @@ Never inflate severity.
 - Report: scope and commit; findings by P0–P3; commands → results, skipped checks with reasons; observations and assumptions.
 - Verdict: **APPROVED**, **APPROVED WITH OBSERVATIONS**, **CHANGES REQUIRED** or **INCOMPLETE** (important areas not verified). An incomplete review is never clean.
 - Never edit code, tests, config or dependencies during review. Wait for "go" before any fix; after fixes, follow §5.
+- The report ends the job: list the suggested fixes once, then stop. Never offer them one by one in later replies; the user picks which to start.
 
 ## 5. Re-review and closure
 - Findings live in one register file (`.agents/audits/<date>-<topic>-review.md` in the repo);
