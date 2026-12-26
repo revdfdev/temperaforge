@@ -8,7 +8,7 @@ One repo of rules, skills, hooks, and project templates—linked into every AI c
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Agents](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Antigravity%20%7C%20Cursor%20%7C%20Copilot%20%7C%20OpenCode%20%7C%20Kimi-informational)](#install)
-[![Skills](https://img.shields.io/badge/Skills-38-success)](#skills--commands)
+[![Skills](https://img.shields.io/badge/Skills-39-success)](#skills--commands)
 [![Tests](https://img.shields.io/badge/Unit%20Tests-17%2F17%20passing-brightgreen)](#proof-78-eval-runs-not-claims)
 
 </div>
@@ -93,12 +93,12 @@ When Claude hit its 5-hour limit, **Antigravity (Gemini 4 Hydrogen)** picked up 
 ## Skills & Commands
 
 <details>
-<summary><strong>38 skills</strong> — auto-loaded by task or invoked directly (click to expand)</summary>
+<summary><strong>39 skills</strong> — auto-loaded by task or invoked directly (click to expand)</summary>
 
 | Group | Skills |
 |---|---|
 | **Writing code** | `code-quality`, `edge-cases`, `language` (Go, React/TS, Rust, Flutter, Kotlin, Android), `engineering-core`, `tdd`, `ux-guard`, `e2e` |
-| **Bugs & reviews** | `bug-triage`, `code-review`, `qa-audit`, `ux-audit`, `security-review`, `threat-model`, `attack-surface-analysis` |
+| **Bugs & reviews** | `bug-triage`, `code-review`, `qa-audit`, `ux-audit`, `security-review`, `threat-model`, `attack-surface-analysis`, `cve-hardening` |
 | **Websites** | `landing-page`, `threejs-scenes`, `gsap-motion` |
 | **Film & motion** | `cinetic-studio`, `make-the-film` |
 | **Cleanup** | `unslop-code`, `unslop-commit`, `unslop-ui` |
